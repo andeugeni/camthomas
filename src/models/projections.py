@@ -404,11 +404,12 @@ def run(base_year: int = 2026) -> pd.DataFrame:
 
 SAVE_COLS_IDENTITY = ["player_id", "player", "age"]
 
-SAVE_COLS_ACTUALS = [
-    f"{stat}_pg_{year}"
-    for year in [2026, 2025, 2024]
-    for stat in STATS
-] + [f"fantasy_pts_{year}" for year in [2026, 2025, 2024]]
+def _save_cols_actuals(base_year: int) -> list[str]:
+    years = [base_year, base_year - 1, base_year - 2]
+    return (
+        [f"{stat}_pg_{year}" for year in years for stat in STATS]
+        + [f"fantasy_pts_{year}" for year in years]
+    )
 
 SAVE_COLS_PROJECTIONS = [
     col
@@ -431,7 +432,11 @@ def save(results: pd.DataFrame, base_year: int) -> Path:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     out_path = PROCESSED_DIR / f"projections_{base_year}.csv"
 
-    desired = SAVE_COLS_IDENTITY + SAVE_COLS_ACTUALS + SAVE_COLS_PROJECTIONS
+    results = results.copy()
+    for y in range(1, FUTURE_YEARS + 1):
+        results[f"fantasy_pts_y{y}"] = _fantasy_pts(results, f"_y{y}")
+
+    desired = SAVE_COLS_IDENTITY + _save_cols_actuals(base_year) + SAVE_COLS_PROJECTIONS
     present = [c for c in desired if c in results.columns]
 
     results[present].to_csv(out_path, index=False)
