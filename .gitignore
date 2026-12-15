@@ -1,5 +1,32 @@
+# Local toolchain / env
+.tools/
 venv/
+.venv/
+.env
+.env.*
+!.env.example
+
+# Python
 *.pyc
 __pycache__/
-.env
+*.pyo
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+npm-debug.log*
+yarn-error.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Secrets / local DB
 *.db
