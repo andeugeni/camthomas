@@ -1,0 +1,59 @@
+{
+  "version": "v2-candidate",
+  "selected_from_split": "validate",
+  "selection_score": 62.11513382056778,
+  "metrics_snapshot": {
+    "config_name": "camthomas-global_linear_45_1_20_[1.0, 0.92, 0.84, 0.76, 0.68]",
+    "split_name": "validate",
+    "year_start": 2016,
+    "year_end": 2019,
+    "n_total": 3885.0,
+    "rmse_weighted": 6.2091708571608475,
+    "mae_weighted": 4.830379275250502,
+    "bias_weighted": -1.3280160881831133,
+    "y1_rmse": 4.558464349056846,
+    "y1_spearman": 0.825413084432637,
+    "y1_top100_precision_mean": 0.8049999999999999,
+    "y1_top100_recall_mean": 0.8049999999999999,
+    "y1_mean_rank_error_top100_mean": 22.1575,
+    "y1_spearman_mean": 0.8241697390908094,
+    "dynasty_gamma_0.95_spearman_mean": 0.7161890888444769,
+    "dynasty_gamma_0.95_top100_precision_mean": 0.71,
+    "dynasty_gamma_0.95_young_spearman_mean": 0.6800600382873898,
+    "dynasty_gamma_0.97_spearman_mean": 0.7153485172978601,
+    "dynasty_gamma_0.97_top100_precision_mean": 0.71,
+    "dynasty_gamma_0.97_young_spearman_mean": 0.6784096243258992,
+    "sps_y1_rmse_split": 4.576138591230311,
+    "passes_rmse_guard": true,
+    "selection_score": 62.11513382056778
+  },
+  "config": {
+    "name": "camthomas-global_linear_45_1_20_[1.0, 0.92, 0.84, 0.76, 0.68]",
+    "layer_mode": "full",
+    "similarity": "camthomas-global",
+    "weighting": "linear",
+    "min_similarity": 45,
+    "age_window": 1,
+    "comp_lookback": 4,
+    "comp_min_games": 20,
+    "horizon_lambdas": [
+      1.0,
+      0.92,
+      0.84,
+      0.76,
+      0.68
+    ],
+    "max_delta_per_horizon": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "eval_min_games": 20,
+    "dynasty_gammas": [
+      0.95,
+      0.97
+    ]
+  }
+}

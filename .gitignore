@@ -18,6 +18,7 @@ __pycache__/
 frontend/node_modules/
 frontend/.next/
 frontend/out/
+frontend/.screenshots/
 npm-debug.log*
 yarn-error.log*
 

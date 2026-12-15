@@ -1,0 +1,6 @@
+{
+  "description": "Walk-forward splits for CAMTHOMAS v2 config selection (inclusive snapshot years).",
+  "train": [1990, 2015],
+  "validate": [2016, 2019],
+  "test": [2020, 2024]
+}

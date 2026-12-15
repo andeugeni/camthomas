@@ -1,0 +1,14 @@
+{
+  "name": "legacy-camthomas-squared",
+  "layer_mode": "full",
+  "similarity": "camthomas-global",
+  "weighting": "squared",
+  "min_similarity": 45,
+  "age_window": 1,
+  "comp_lookback": 4,
+  "comp_min_games": 0,
+  "horizon_lambdas": [1.0, 1.0, 1.0, 1.0, 1.0],
+  "max_delta_per_horizon": [null, null, null, null, null],
+  "eval_min_games": 20,
+  "dynasty_gammas": [0.95, 0.97]
+}

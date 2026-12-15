@@ -2,7 +2,7 @@
 
 **Career Arc Model for Tracking Historical Outputs, Mapping Athletic Statistics**
 
-A fantasy basketball projection system inspired by Basketball Reference's Simple Projection System and FiveThirtyEight's discontinued CARMELO model. Live at [**camthomas.vercel.app**](https://camthomas.vercel.app/). It’s an expanded, visualized version of my draft guide EXCEL builder developed on [kaggle.com/andrewsonicoeugenio](http://kaggle.com/andrewsonicoeugenio) that led me to two (2) fantasy basketball championships.
+A fantasy basketball projection system inspired by Basketball Reference's Simple Projection System and FiveThirtyEight's discontinued CARMELO model. Live at **[camthomas.vercel.app](https://camthomas.vercel.app/)**. It’s an expanded, visualized version of my draft guide EXCEL builder developed on [kaggle.com/andrewsonicoeugenio](http://kaggle.com/andrewsonicoeugenio) that led me to two (2) fantasy basketball championships.
 
 ---
 
@@ -102,6 +102,20 @@ Vectors are z-scored across the candidate pool, weights are reapplied, and Eucli
 
 Age-matching constrains candidates to ±1 year of the target player's current age.
 
+### CARMELO-style adjustment (`carmelo_adjust.py`)
+
+Year-one SPS fantasy points per game are the baseline. For each horizon *i* ∈ {1…5}, CAMTHOMAS adds a **similarity-weighted** average of each comp’s **baseline-relative** error δj,i = actualj,i − spsj,i (how that historical player beat or missed *their own* SPS at the same career stage).
+
+| Step              | Rule                                                                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Comp pool         | Global z-scored features, exponential similarity, age ±1, drop sim < **45**                                                                                |
+| Weighting         | Similarity weights are **squared** (sim²) in the aggregate                                                                                                 |
+| Comp eligibility  | Comps count only if they played ≥ **20** games in forward season *i* (same spirit as redraft eligibility)                                                  |
+| Horizon shrinkage | Applied adjustment for year *i* is multiplied by **λi** (default **1.0, 0.92, 0.84, 0.76, 0.68**) so y₂–y₅ comps influence the curve slightly less than y₁ |
+| Output            | `carmelo_fpts_y{i}` = sps + λi · weighted δ                                                                                                                |
+
+SPS formulas and iteration are unchanged; only the comp adjustment layer uses the rules above. See [docs/camthomas_v2_evaluation.md](docs/camthomas_v2_evaluation.md) for why this ships as a single CAMTHOMAS surface (not a separate “v2” tab).
+
 ### Fantasy Scoring
 
 All projections are converted to the fantasy point scoring of my friend Stephen’s league:
@@ -149,10 +163,9 @@ Performs “pipeline” historical SPS projection, but for “current” players
 
 Generates the top 10 similar comparisons using weights listed above.
 
-### Carmelo Adjust (`src/models/carmelo_adjust.py.py`)
+### Carmelo Adjust (`src/models/carmelo_adjust.py`)
 
-Adjusts SPS per-game fantasy point projections using a CARMELO-style
-comparable-player delta approach. For each comparison above a certain similarity threshold, compute how much they beat their own SPS baseline projection and aggregate them, weighted by similarity, to the current player’s SPS projection.
+Baseline-relative comp deltas, **sim²** weighting, **comp_min_games = 20**, and per-horizon **λ** shrinkage (defaults above). Writes `carmelo_projections_{base_year}.csv` for player cards.
 
 ### Player Cards (`src/data/build_player_cards.py`)
 
@@ -176,22 +189,22 @@ Assembles the single flat file consumed by the frontend:
 
 The original Kaggle SPS notebook contained three bugs that are corrected throughout this codebase:
 
-1. **`inf` projections** for players with zero minutes in the most recent season — fixed by skipping years with `mp == 0` and renormalizing weights.
+1. `inf` **projections** for players with zero minutes in the most recent season — fixed by skipping years with `mp == 0` and renormalizing weights.
 2. **Copy-paste rate bug** — `proj_trb`, `proj_ast`, `proj_stl`, `proj_blk`, and `proj_tov` all used the FT league rate as their denominator. Each now uses its own stat's league rate.
-3. **Wrong numerator in `proj_tov`** — the original used `weighted_blk` instead of `weighted_tov`. Fixed.
+3. **Wrong numerator in** `proj_tov` — the original used `weighted_blk` instead of `weighted_tov`. Fixed.
 
 ---
 
 ## Roadmap
 
-- [x]  Data ingestion pipeline (`fetch.py`)
-- [x]  Historical table builder (`pipeline.py`)
-- [x]  SPS projection engine (`projections.py`)
-- [x]  Similarity engine (`compute_similarities.py`)
-- [x]  Player card assembler (`build_player_cards.py`)
-- [x]  Frontend (Next.js, deployed on Vercel)
-- [ ]  Backtesting framework — run 2024 projections on 2021–2023 data, and 2025 projections on 2022-2024 data, validate against actuals vs. SPS.
-- [ ]  Accuracy reporting — RMSE per stat, fantasy points MAE, similarity comp accuracy
+- [x] Data ingestion pipeline (`fetch.py`)
+- [x] Historical table builder (`pipeline.py`)
+- [x] SPS projection engine (`projections.py`)
+- [x] Similarity engine (`compute_similarities.py`)
+- [x] Player card assembler (`build_player_cards.py`)
+- [x] Frontend (Next.js, deployed on Vercel)
+- [x] Backtesting framework — run 2024 projections on 2021–2023 data, and 2025 projections on 2022-2024 data, validate against actuals vs. SPS.
+- [x] Accuracy reporting — RMSE per stat, fantasy points MAE, similarity comp accuracy
 
 ---
 

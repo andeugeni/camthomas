@@ -11,5 +11,10 @@ fi
 echo "Building production bundle (keeps HTML + CSS hashes in sync)…"
 rm -rf .next
 npm run build
+if lsof -ti :3005 >/dev/null 2>&1; then
+  echo "Stopping previous process on port 3005…"
+  lsof -ti :3005 | xargs kill -9 2>/dev/null || true
+  sleep 1
+fi
 echo "Serving at http://localhost:3005 (Ctrl+C to stop)"
 npm run start

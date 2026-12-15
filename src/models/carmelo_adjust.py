@@ -21,8 +21,12 @@ Algorithm
   comp_actual_y{i}    = what comp j actually produced
   comp_delta_y{i}     = comp_actual - comp_baseline   (baseline-relative)
 
-  current_adjustment  = Σ(sim_j * comp_delta_y{i}) / Σ(sim_j)
+  raw_adjustment      = Σ(sim_j² * comp_delta_y{i}) / Σ(sim_j²)   (squared weights in production)
+  current_adjustment  = λ_i * raw_adjustment   (horizon shrinkage; λ_1 = 1)
   carmelo_y{i}        = current_sps_y{i} + current_adjustment
+
+  Comps contribute only if similarity ≥ threshold and they played ≥ comp_min_games
+  in that forward season (default 20, aligned with redraft eligibility).
 
 Output columns
 ~~~~~~~~~~~~~~
@@ -59,8 +63,10 @@ PROCESSED_DIR = ROOT / "data" / "processed"
 
 FUTURE_YEARS           = 5
 MIN_SIMILARITY_DEFAULT = 45.0   # higher = fewer but stronger comps
-AGE_WINDOW             = 1      # comps within ±2 years of current player's age
+AGE_WINDOW             = 1      # comps within ±1 year of current player's age
 BASE_YEAR_DEFAULT      = 2027
+COMP_MIN_GAMES_DEFAULT = 20     # comps must play this many games in forward year i
+HORIZON_LAMBDAS_DEFAULT: list[float] = [1.0, 0.92, 0.84, 0.76, 0.68]
 
 FANTASY_WEIGHTS: dict[str, float] = {
     "x2p":  1.5,
@@ -181,12 +187,14 @@ def load_historical_deltas(base_year: int) -> pd.DataFrame:
         merged[f"sps_fpts_y{i}"]    = sps_fpts
         merged[f"actual_fpts_y{i}"] = actual_fpts_pg
         merged[f"delta_y{i}"]       = actual_fpts_pg - sps_fpts
+        merged[f"g_y{i}"]           = pd.to_numeric(g, errors="coerce")
 
     keep = (
         ["player_id", "player", "snapshot_year", "snapshot_age"]
         + [f"sps_fpts_y{i}"    for i in range(1, FUTURE_YEARS + 1)]
         + [f"actual_fpts_y{i}" for i in range(1, FUTURE_YEARS + 1)]
         + [f"delta_y{i}"       for i in range(1, FUTURE_YEARS + 1)]
+        + [f"g_y{i}"           for i in range(1, FUTURE_YEARS + 1)]
     )
     result = merged[[c for c in keep if c in merged.columns]].reset_index(drop=True)
 
@@ -313,11 +321,22 @@ def _build_features(raw_dir: Path, start_year: int, end_year: int) -> pd.DataFra
 # ---------------------------------------------------------------------------
 
 def adjust_projections(
-    base_year:      int   = BASE_YEAR_DEFAULT,
-    min_similarity: float = MIN_SIMILARITY_DEFAULT,
-    age_window:     int   = AGE_WINDOW,
-    raw_dir:        Path  = RAW_DIR,
+    base_year:       int   = BASE_YEAR_DEFAULT,
+    min_similarity:  float = MIN_SIMILARITY_DEFAULT,
+    age_window:      int   = AGE_WINDOW,
+    comp_min_games:  int   = COMP_MIN_GAMES_DEFAULT,
+    horizon_lambdas: list[float] | None = None,
+    raw_dir:         Path  = RAW_DIR,
 ) -> pd.DataFrame:
+    if horizon_lambdas is None:
+        horizon_lambdas = list(HORIZON_LAMBDAS_DEFAULT)
+    if len(horizon_lambdas) != FUTURE_YEARS:
+        raise ValueError(f"horizon_lambdas must have length {FUTURE_YEARS}")
+    log.info(
+        "Adjustment params: comp_min_games=%d  horizon_lambdas=%s",
+        comp_min_games,
+        horizon_lambdas,
+    )
 
     # ── Load SPS projections for current players ──────────────────────────
     sps_path = PROCESSED_DIR / f"projections_{base_year}.csv"
@@ -385,8 +404,13 @@ def adjust_projections(
         f"delta_y{i}" for i in range(1, FUTURE_YEARS + 1)
         if f"delta_y{i}" in hist_deltas.columns
     ]
+    g_cols_present = [
+        f"g_y{i}" for i in range(1, FUTURE_YEARS + 1)
+        if f"g_y{i}" in hist_deltas.columns
+    ]
+    hist_delta_cols = ["player_id", "snapshot_year"] + delta_cols_present + g_cols_present
     hist_feat = hist_feat.merge(
-        hist_deltas[["player_id", "snapshot_year"] + delta_cols_present],
+        hist_deltas[[c for c in hist_delta_cols if c in hist_deltas.columns]],
         left_on=["player_id", "season"],
         right_on=["player_id", "snapshot_year"],
         how="inner",
@@ -449,6 +473,11 @@ def adjust_projections(
         for i in range(1, FUTURE_YEARS + 1)
         if f"delta_y{i}" in hist_feat.columns
     }
+    g_arrays = {
+        i: hist_feat[f"g_y{i}"].to_numpy(dtype=float)
+        for i in range(1, FUTURE_YEARS + 1)
+        if f"g_y{i}" in hist_feat.columns
+    }
     hist_ages       = hist_feat["age"].fillna(0).to_numpy(dtype=float)
     hist_player_ids = hist_feat["player_id"].to_numpy()
     curr_player_ids = curr_feat["player_id"].to_numpy()
@@ -506,6 +535,9 @@ def adjust_projections(
 
             delta_arr = delta_arrays[i][cand_indices]
             valid     = ~np.isnan(delta_arr)
+            if comp_min_games > 0 and i in g_arrays:
+                g_sub = g_arrays[i][cand_indices]
+                valid = valid & (g_sub >= comp_min_games)
 
             result_row[f"n_comps_y{i}"] = int(valid.sum())
             result_row[f"sum_sim_y{i}"] = float(weights_filt[valid].sum())
@@ -514,9 +546,10 @@ def adjust_projections(
                 result_row[f"carmelo_fpts_y{i}"]  = sps_fpts
                 result_row[f"delta_applied_y{i}"] = 0.0
             else:
-                w_delta = float(
+                raw_adj = float(
                     np.sum(weights_filt[valid] * delta_arr[valid]) / weights_filt[valid].sum()
                 )
+                w_delta = raw_adj * horizon_lambdas[i - 1]
                 result_row[f"delta_applied_y{i}"]  = w_delta
                 result_row[f"carmelo_fpts_y{i}"]   = sps_fpts + w_delta
 
@@ -585,13 +618,29 @@ def main() -> None:
     parser.add_argument("--base-year",  type=int,   default=BASE_YEAR_DEFAULT)
     parser.add_argument("--min-sim",    type=float,  default=MIN_SIMILARITY_DEFAULT)
     parser.add_argument("--age-window", type=int,   default=AGE_WINDOW)
+    parser.add_argument(
+        "--comp-min-games",
+        type=int,
+        default=COMP_MIN_GAMES_DEFAULT,
+        help="Min games in comp forward season for delta to count (0 = disable)",
+    )
+    parser.add_argument(
+        "--horizon-lambdas",
+        type=str,
+        default=",".join(str(x) for x in HORIZON_LAMBDAS_DEFAULT),
+        help="Comma-separated λ_1..λ_5 multipliers on applied adjustment",
+    )
     parser.add_argument("--raw-dir",    default=str(RAW_DIR))
     args = parser.parse_args()
+
+    lambdas = [float(x.strip()) for x in args.horizon_lambdas.split(",")]
 
     results = adjust_projections(
         base_year=args.base_year,
         min_similarity=args.min_sim,
         age_window=args.age_window,
+        comp_min_games=args.comp_min_games,
+        horizon_lambdas=lambdas,
         raw_dir=Path(args.raw_dir),
     )
     save(results, args.base_year)

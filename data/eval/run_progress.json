@@ -1,0 +1,12 @@
+{
+  "label": "eval-search",
+  "status": "completed",
+  "error": null,
+  "updated_at": "2026-12-15T16:34:03Z",
+  "elapsed_sec": 810.3,
+  "completed_steps": 147,
+  "total_steps": 147,
+  "percent": 100.0,
+  "current_task": "finished f538-pool_squared_50_1_20_[1.0, 0.92, 0.84, 0.76, 0.68]/test",
+  "eta_sec": 0.0
+}

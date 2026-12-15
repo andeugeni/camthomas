@@ -17,7 +17,7 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
       <div className={styles.inner}>
         <button className={styles.close} onClick={onClose} aria-label="Close">✕</button>
 
-        <h1 className={`${styles.title} cond`}>I&apos;m Sick of Losing at Fantasy Sports.</h1>
+        <h1 className={styles.title}>I&apos;m sick of losing at fantasy sports</h1>
 
         <p>
           That&apos;s why I built <strong>CAMTHOMAS</strong> — a backronym for{" "}
@@ -38,7 +38,7 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
           guy in all our leagues at once.
         </p>
 
-        <h2 className={`${styles.step} cond`}>(1) Define the Player</h2>
+        <h2 className={styles.step}>(1) Define the player</h2>
         <p>
           Biographical info (height, weight, draft position) comes from Ball Don&apos;t Lie.
           Stats come from Basketball Reference. Advanced stats are collected too — but the{" "}
@@ -48,7 +48,7 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
           have already written about advanced stats extensively. Moving on.
         </p>
 
-        <h2 className={`${styles.step} cond`}>(2) Identify Comparisons</h2>
+        <h2 className={styles.step}>(2) Identify comparisons</h2>
         <p>
           Stats and bio data combine into a player profile, which gets compared against every
           player in the modern NBA era. Take Keegan Murray — historically good shooter, recently
@@ -58,7 +58,7 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
           guess.
         </p>
 
-        <h2 className={`${styles.step} cond`}>(3) Generate Projections</h2>
+        <h2 className={styles.step}>(3) Generate projections</h2>
         <p>
           Prior stats for comparable players feed into SPS and minute projections, mapping
           potential in-game stats into fantasy PPG. These original vectors are style-agnostic.
@@ -73,7 +73,7 @@ export default function AboutModal({ onClose }: { onClose: () => void }) {
           of the past.
         </p>
 
-        <h2 className={`${styles.step} cond`}>Does Cam Thomas Get a Good CAMTHOMAS Projection?</h2>
+        <h2 className={styles.step}>Does Cam Thomas get a good CAMTHOMAS projection?</h2>
         <p>
           No. Not really. Inefficient chuckers with no defense aren&apos;t exactly darlings of
           projection systems. Why did I give up James Harden and Zubac for him and a first?

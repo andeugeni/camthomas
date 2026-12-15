@@ -1,0 +1,80 @@
+[monitor] logging to /Users/Andrew_Sonico_Eugenio/Library/CloudStorage/OneDrive-McKinsey&Company/Documents/GitHub/camthomas/data/eval/monitor.log every 300s (Ctrl+C to stop)
+
+========== 2026-12-15 16:24:12 UTC ==========
+--- run_progress.json ---
+{
+  "label": "eval-search",
+  "status": "running",
+  "error": null,
+  "updated_at": "2026-12-15T16:24:08Z",
+  "elapsed_sec": 215.3,
+  "completed_steps": 48,
+  "total_steps": 147,
+  "percent": 32.65,
+  "current_task": "camthomas-global_squared_45_1_20_[1.0, 1.0, 1.0, 1.0, 1.0]/train snapshot 1991 (2/26)",
+  "eta_sec": 444.1
+}--- search_run.log (last 25 lines) ---
+
+========== 2026-12-15 16:29:12 UTC ==========
+--- run_progress.json ---
+{
+  "label": "eval-search",
+  "status": "running",
+  "error": null,
+  "updated_at": "2026-12-15T16:29:08Z",
+  "elapsed_sec": 515.7,
+  "completed_steps": 101,
+  "total_steps": 147,
+  "percent": 68.71,
+  "current_task": "f538-pool_linear_50_1_0_[1.0, 0.92, 0.84, 0.76, 0.68]/test snapshot 2020 (1/5)",
+  "eta_sec": 234.9
+}--- search_run.log (last 25 lines) ---
+
+========== 2026-12-15 16:34:12 UTC ==========
+--- run_progress.json ---
+{
+  "label": "eval-search",
+  "status": "completed",
+  "error": null,
+  "updated_at": "2026-12-15T16:34:03Z",
+  "elapsed_sec": 810.3,
+  "completed_steps": 147,
+  "total_steps": 147,
+  "percent": 100.0,
+  "current_task": "finished f538-pool_squared_50_1_20_[1.0, 0.92, 0.84, 0.76, 0.68]/test",
+  "eta_sec": 0.0
+}--- search_run.log (last 25 lines) ---
+(search_summary.csv exists — run may be finished)
+[monitor] logging to /Users/Andrew_Sonico_Eugenio/Library/CloudStorage/OneDrive-McKinsey&Company/Documents/GitHub/camthomas/data/eval/monitor.log every 300s (Ctrl+C to stop)
+
+========== 2026-12-15 16:39:10 UTC ==========
+--- run_progress.json ---
+{
+  "label": "eval-search",
+  "status": "completed",
+  "error": null,
+  "updated_at": "2026-12-15T16:34:03Z",
+  "elapsed_sec": 810.3,
+  "completed_steps": 147,
+  "total_steps": 147,
+  "percent": 100.0,
+  "current_task": "finished f538-pool_squared_50_1_20_[1.0, 0.92, 0.84, 0.76, 0.68]/test",
+  "eta_sec": 0.0
+}--- search_run.log (last 25 lines) ---
+(search_summary.csv exists — run may be finished)
+
+========== 2026-12-15 16:39:12 UTC ==========
+--- run_progress.json ---
+{
+  "label": "eval-search",
+  "status": "completed",
+  "error": null,
+  "updated_at": "2026-12-15T16:34:03Z",
+  "elapsed_sec": 810.3,
+  "completed_steps": 147,
+  "total_steps": 147,
+  "percent": 100.0,
+  "current_task": "finished f538-pool_squared_50_1_20_[1.0, 0.92, 0.84, 0.76, 0.68]/test",
+  "eta_sec": 0.0
+}--- search_run.log (last 25 lines) ---
+(search_summary.csv exists — run may be finished)
