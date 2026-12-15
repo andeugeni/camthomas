@@ -1,0 +1,11 @@
+{
+  "name": "camthomas",
+  "private": true,
+  "description": "Dev tooling at repo root (UI screenshots). Frontend app lives in frontend/.",
+  "scripts": {
+    "capture-ui": "node scripts/capture-ui.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
