@@ -55,7 +55,7 @@ nba_api / Basketball Reference
          └──────────────────────────────┘
                        │
                        ▼
-              app/ (Next.js / Vercel)
+         frontend/ (Next.js / Vercel)
 ```
 
 ---
@@ -179,9 +179,9 @@ Assembles the single flat file consumed by the frontend:
 - Similarity comps with sparkline trajectories
 - CAMTHOMAS-adjusted SPS projections
 
-### Integrate Cards (`src/data/integrate_cards.py`)
+### Export frontend (`src/data/export_frontend.py`)
 
-- Adds CARMELO-style predictive adjustments to the player cards for use in frontend.
+Merges processed CSVs into `frontend/src/data/player_cards.json` (including CARMELO columns and optional `nba_person_id` from `data/raw/nba_api_ids.csv`). Run via `make publish`.
 
 ---
 

@@ -105,8 +105,7 @@ export interface PlayerCard {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Mock data — matches the real CSV schema exactly.
-// Replace by running: python src/data/build_player_cards.py
-// which writes frontend/src/data/players.json
+// Fallback only when player_cards.json is missing; real data: make publish
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type ProjectionModel = "sps" | "carmelo";
