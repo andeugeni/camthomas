@@ -56,7 +56,7 @@ from basketball_reference_web_scraper import client
 
 RAW_DIR        = Path(__file__).resolve().parents[2] / "data" / "raw"
 FIRST_SEASON   = 1980
-CURRENT_SEASON = 2025
+CURRENT_SEASON = 2027
 BR_BASE        = "https://www.basketball-reference.com"
 
 # Polite scraping headers — BR blocks bare requests

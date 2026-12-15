@@ -60,7 +60,7 @@ PROCESSED_DIR = ROOT / "data" / "processed"
 FUTURE_YEARS           = 5
 MIN_SIMILARITY_DEFAULT = 45.0   # higher = fewer but stronger comps
 AGE_WINDOW             = 1      # comps within ±2 years of current player's age
-BASE_YEAR_DEFAULT      = 2026
+BASE_YEAR_DEFAULT      = 2027
 
 FANTASY_WEIGHTS: dict[str, float] = {
     "x2p":  1.5,
