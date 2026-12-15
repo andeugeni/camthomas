@@ -93,6 +93,16 @@ export default function RedraftBoard() {
   const displayStats = (row: RedraftBoardPlayer): PlayerStatLine =>
     statView === "actual" ? row.actual : row.projected;
 
+  const camProjected = statView === "projected" && model === "carmelo";
+  const fptsSource = statView === "actual" ? "DK total" : camProjected ? "CAM" : "SPS · DK";
+  const countSource = statView === "actual" ? "Season" : "SPS";
+  const statLegend =
+    statView === "actual"
+      ? "Fpts is the DraftKings total for this season. Pts, Reb, Ast, Stl, and Blk are season averages and leave out threes, free throws, and turnovers, so the row does not add up to Fpts."
+      : camProjected
+        ? "Fpts is the CAMTHOMAS fantasy-point total. Pts, Reb, Ast, Stl, and Blk stay SPS and leave out threes, free throws, and turnovers, so the row does not add up to Fpts."
+        : "Fpts is the full SPS DraftKings total. Pts, Reb, Ast, Stl, and Blk are SPS rates and leave out threes, free throws, and turnovers, so the row does not add up to Fpts.";
+
   return (
     <div className={styles.fpPage}>
       <header className={styles.fpHeader}>
@@ -191,18 +201,48 @@ export default function RedraftBoard() {
       {!loading && !error && data && (
         <>
           <h2 className={styles.inkBarStandalone}>Rankings</h2>
+          <p className={styles.statLegend}>{statLegend}</p>
           <div className={styles.tableWrap}>
           <table className={styles.fpTable}>
             <thead>
               <tr>
                 <th className={styles.colRk}>#</th>
                 <th className={styles.colPlayer}>Player</th>
-                <th className={styles.colNum}>Fpts</th>
-                <th className={styles.colNum}>Pts</th>
-                <th className={styles.colNum}>Reb</th>
-                <th className={styles.colNum}>Ast</th>
-                <th className={styles.colNum}>Stl</th>
-                <th className={styles.colNum}>Blk</th>
+                <th
+                  className={styles.colNum}
+                  title={
+                    camProjected
+                      ? "CAMTHOMAS fantasy points per game. This total is adjusted; the counting columns are not."
+                      : "DraftKings fantasy points per game, including threes, free throws, and turnovers."
+                  }
+                >
+                  <span className={styles.colHeadLabel}>Fpts</span>
+                  <span className={`${styles.colHeadSource} ${camProjected ? styles.colHeadSourceCam : ""}`}>
+                    {fptsSource}
+                  </span>
+                </th>
+                {(
+                  [
+                    ["Pts", "Points per game"],
+                    ["Reb", "Rebounds per game"],
+                    ["Ast", "Assists per game"],
+                    ["Stl", "Steals per game"],
+                    ["Blk", "Blocks per game"],
+                  ] as const
+                ).map(([label, hint], i) => (
+                  <th
+                    key={label}
+                    className={`${styles.colNum} ${i === 0 ? styles.countStart : ""}`}
+                    title={
+                      statView === "projected"
+                        ? `${hint}. SPS y₁. CAMTHOMAS adjusts the Fpts total only.`
+                        : `${hint}. Season average. Fpts also includes threes, free throws, and turnovers.`
+                    }
+                  >
+                    <span className={styles.colHeadLabel}>{label}</span>
+                    <span className={styles.colHeadSource}>{countSource}</span>
+                  </th>
+                ))}
                 <th className={`${styles.colNum} ${styles.colRankSpread}`} title="Best of market vs model rank">
                   Best
                 </th>
@@ -247,10 +287,14 @@ export default function RedraftBoard() {
                         {row.pos_tags.join(" · ")}
                       </span>
                     </td>
-                    <td className={`${styles.mono} ${styles.colNum} ${styles.fptsCell}`}>
+                    <td
+                      className={`${styles.mono} ${styles.colNum} ${styles.fptsCell} ${
+                        camProjected ? styles.fptsCellCam : ""
+                      }`}
+                    >
                       {fmt(s.fpts)}
                     </td>
-                    <td className={`${styles.mono} ${styles.colNum}`}>{fmt(s.pts)}</td>
+                    <td className={`${styles.mono} ${styles.colNum} ${styles.countStart}`}>{fmt(s.pts)}</td>
                     <td className={`${styles.mono} ${styles.colNum}`}>{fmt(s.trb)}</td>
                     <td className={`${styles.mono} ${styles.colNum}`}>{fmt(s.ast)}</td>
                     <td className={`${styles.mono} ${styles.colNum}`}>{fmt(s.stl)}</td>

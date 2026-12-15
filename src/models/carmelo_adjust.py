@@ -64,7 +64,6 @@ PROCESSED_DIR = ROOT / "data" / "processed"
 FUTURE_YEARS           = 5
 MIN_SIMILARITY_DEFAULT = 45.0   # higher = fewer but stronger comps
 AGE_WINDOW             = 1      # comps within ±1 year of current player's age
-BASE_YEAR_DEFAULT      = 2027
 COMP_MIN_GAMES_DEFAULT = 20     # comps must play this many games in forward year i
 HORIZON_LAMBDAS_DEFAULT: list[float] = [1.0, 0.92, 0.84, 0.76, 0.68]
 
@@ -321,7 +320,7 @@ def _build_features(raw_dir: Path, start_year: int, end_year: int) -> pd.DataFra
 # ---------------------------------------------------------------------------
 
 def adjust_projections(
-    base_year:       int   = BASE_YEAR_DEFAULT,
+    base_year:       int | None = None,
     min_similarity:  float = MIN_SIMILARITY_DEFAULT,
     age_window:      int   = AGE_WINDOW,
     comp_min_games:  int   = COMP_MIN_GAMES_DEFAULT,
@@ -330,6 +329,9 @@ def adjust_projections(
 ) -> pd.DataFrame:
     if horizon_lambdas is None:
         horizon_lambdas = list(HORIZON_LAMBDAS_DEFAULT)
+    if base_year is None:
+        from src.data.seasons import projection_season
+        base_year = projection_season()
     if len(horizon_lambdas) != FUTURE_YEARS:
         raise ValueError(f"horizon_lambdas must have length {FUTURE_YEARS}")
     log.info(
@@ -615,7 +617,12 @@ def save(results: pd.DataFrame, base_year: int) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="CARMELO-style projection adjustment")
-    parser.add_argument("--base-year",  type=int,   default=BASE_YEAR_DEFAULT)
+    parser.add_argument(
+        "--base-year",
+        type=int,
+        default=None,
+        help="Projection season (last completed). Default: detect from totals max GP.",
+    )
     parser.add_argument("--min-sim",    type=float,  default=MIN_SIMILARITY_DEFAULT)
     parser.add_argument("--age-window", type=int,   default=AGE_WINDOW)
     parser.add_argument(
@@ -633,17 +640,20 @@ def main() -> None:
     parser.add_argument("--raw-dir",    default=str(RAW_DIR))
     args = parser.parse_args()
 
+    from src.data.seasons import projection_season
+
     lambdas = [float(x.strip()) for x in args.horizon_lambdas.split(",")]
+    base_year = args.base_year if args.base_year is not None else projection_season()
 
     results = adjust_projections(
-        base_year=args.base_year,
+        base_year=base_year,
         min_similarity=args.min_sim,
         age_window=args.age_window,
         comp_min_games=args.comp_min_games,
         horizon_lambdas=lambdas,
         raw_dir=Path(args.raw_dir),
     )
-    save(results, args.base_year)
+    save(results, base_year)
 
     print("\nTop 20 by CARMELO Y1:")
     cols = ["player", "age", "n_comps_total",

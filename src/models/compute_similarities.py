@@ -100,7 +100,6 @@ FANTASY_WEIGHTS = {
 }
 
 TRAJ_OFFSETS = [-3, -2, -1, 0, 1, 2, 3]
-BASE_YEAR_DEFAULT = 2027
 
 
 # ---------------------------------------------------------------------------
@@ -327,8 +326,14 @@ def build_historical_vectors(feat_df: pd.DataFrame, last_season: int, feat_df_fu
 
 
 def build_current_vectors(feat_df: pd.DataFrame, base_year: int) -> pd.DataFrame:
-    # Use most recent season available per player within last 3 years
-    recent = feat_df[feat_df["season"].between(base_year - 3, base_year - 1)].copy()
+    """
+    Comp snapshot is the last full season (product year −1).
+
+    Features come from that season when the player has it, otherwise the
+    latest of the two seasons before it, aged forward to the snapshot.
+    The season being projected (year 0) is not in the window.
+    """
+    recent = feat_df[feat_df["season"].between(base_year - 2, base_year)].copy()
     recent = (
         recent.sort_values("season")
         .drop_duplicates(subset=["player_id"], keep="last")
@@ -339,6 +344,7 @@ def build_current_vectors(feat_df: pd.DataFrame, base_year: int) -> pd.DataFrame
         pid     = str(row["player_id"])
         season  = int(row["season"])
         age_raw = row["age"]
+        # Age during the snapshot season, not the season being projected.
         age_in_base = int(age_raw) + (base_year - season) if age_raw > 0 else None
         if age_in_base is None:
             continue
@@ -451,29 +457,44 @@ def find_top10_comps(
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--base-year",  type=int, default=BASE_YEAR_DEFAULT)
+    parser.add_argument(
+        "--base-year",
+        type=int,
+        default=None,
+        help="Last full season (year −1 snapshot). Default: detect from totals max GP.",
+    )
     parser.add_argument("--raw-dir",    default="data/raw")
     parser.add_argument("--out",        default="data/processed/similarities.json")
     parser.add_argument("--start-year", type=int, default=1980)
     parser.add_argument("--age-window", type=int, default=1)
     args = parser.parse_args()
 
+    from src.data.seasons import projection_season
+
     raw_dir  = Path(args.raw_dir)
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    base_year = args.base_year if args.base_year is not None else projection_season()
+    log.info(
+        "Similarity snapshot %d (year −1). Year 0 (%d) is not loaded.",
+        base_year,
+        base_year + 1,
+    )
 
     log.info("Loading data...")
-    totals   = load_totals(raw_dir, args.start_year, args.base_year - 1)
-    advanced = load_advanced(raw_dir, args.start_year, args.base_year - 1)
-    bio      = load_bio(raw_dir, args.start_year, args.base_year - 1)
+    # Through the snapshot only. The in-progress season is not a comp feature.
+    totals   = load_totals(raw_dir, args.start_year, base_year)
+    advanced = load_advanced(raw_dir, args.start_year, base_year)
+    bio      = load_bio(raw_dir, args.start_year, base_year)
     draft    = load_draft(raw_dir)
 
     log.info("Building feature matrix...")
     feat_df = build_feature_matrix(totals, advanced, bio, draft)
 
     log.info("Building vectors...")
-    hist_vecs = build_historical_vectors(feat_df, last_season=args.base_year - 4, feat_df_full=feat_df)
-    curr_vecs = build_current_vectors(feat_df, base_year=args.base_year)
+    # Leave three later seasons in the data so a comp's next season (year-0 analogue) exists.
+    hist_vecs = build_historical_vectors(feat_df, last_season=base_year - 3, feat_df_full=feat_df)
+    curr_vecs = build_current_vectors(feat_df, base_year=base_year)
 
     log.info("Computing similarities for %d players...", len(curr_vecs))
     output = {}

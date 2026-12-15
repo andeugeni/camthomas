@@ -22,8 +22,13 @@ FRONTEND_DATA = ROOT / "frontend" / "src" / "data"
 NBA_IDS = ROOT / "data" / "raw" / "nba_api_ids.csv"
 
 
-def _merge_carmelo(cards: pd.DataFrame, base_year: int) -> pd.DataFrame:
-    path = PROCESSED / f"carmelo_projections_{base_year}.csv"
+def _merge_carmelo(cards: pd.DataFrame, projection_year: int) -> pd.DataFrame:
+    """File y1 is product year 0 (the season after `projection_year`)."""
+    path = PROCESSED / f"carmelo_projections_{projection_year}.csv"
+    cards = cards.drop(
+        columns=[c for c in cards.columns if str(c).startswith("carmelo_y")],
+        errors="ignore",
+    )
     if not path.exists():
         return cards
     carm = pd.read_csv(path)
@@ -64,7 +69,12 @@ def export_uncertainty_assets() -> None:
     export_uncertainty_json(FRONTEND_DATA / "projection_uncertainty.json")
 
 
-def export(base_year: int) -> Path:
+def export(base_year: int, projection_year: int | None = None) -> Path:
+    from src.data.seasons import projection_season
+
+    if projection_year is None:
+        projection_year = projection_season(base_year)
+
     cards_path = PROCESSED / f"player_cards_{base_year}.csv"
     if not cards_path.exists():
         raise FileNotFoundError(f"Missing {cards_path} — run: make process BASE_YEAR={base_year}")
@@ -79,7 +89,7 @@ def export(base_year: int) -> Path:
         df["tm"] = df["team"]
     if "season" not in df.columns:
         df["season"] = base_year
-    df = _merge_carmelo(df, base_year)
+    df = _merge_carmelo(df, projection_year)
     df = _alias_proj_y(df)
 
     FRONTEND_DATA.mkdir(parents=True, exist_ok=True)
@@ -99,10 +109,13 @@ def export(base_year: int) -> Path:
     jokic = next((r for r in records if r.get("player_id") == "jokicni01"), None)
     if jokic:
         print(
-            "Jokić check: actual_fpts_2026=%.2f proj_fpts_y1=%.2f carmelo_y1=%s"
+            "Jokić check: age=%s g=%s actual_fpts_%d=%s proj_fpts_y1=%s carmelo_y1=%s"
             % (
-                float(jokic.get("actual_fpts_2026") or 0),
-                float(jokic.get("proj_fpts_y1") or 0),
+                jokic.get("age"),
+                jokic.get("g"),
+                base_year,
+                jokic.get(f"actual_fpts_{base_year}"),
+                jokic.get("proj_fpts_y1"),
                 jokic.get("carmelo_y1"),
             )
         )
@@ -115,8 +128,14 @@ def export(base_year: int) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export processed data for Next.js frontend")
     parser.add_argument("--base-year", type=int, default=2027)
+    parser.add_argument(
+        "--projection-year",
+        type=int,
+        default=None,
+        help="Completed season whose CARMELO file supplies year 0. Default: detect.",
+    )
     args = parser.parse_args()
-    export(args.base_year)
+    export(args.base_year, args.projection_year)
 
 
 if __name__ == "__main__":

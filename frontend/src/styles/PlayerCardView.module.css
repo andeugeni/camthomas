@@ -396,11 +396,11 @@
 }
 
 .chartHint {
-  font-size: 0.58rem;
+  font-size: 0.68rem;
   font-family: 'DM Mono', monospace;
   color: var(--text3);
-  max-width: 280px;
-  line-height: 1.35;
+  max-width: 40rem;
+  line-height: 1.4;
 }
 
 .chartSwatches {
@@ -620,7 +620,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .compToggle {

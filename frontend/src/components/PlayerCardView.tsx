@@ -4,7 +4,7 @@ import { useState, useEffect, type ReactNode } from "react";
 import { PlayerCard } from "@/data/mockPlayers";
 import {
   currentFantasyPts, perGame, trueShooting, ftPct,
-  fmtPct, fmtNum, pctColor, shortTeam, shortPos, normaliseActual,
+  fmtPct, fmtPctPoints, fmtNum, pctColor, shortTeam, shortPos, normaliseActual,
   fantasyChartYAxis, seasonFantasyPts, SNAPSHOT_YEAR,
 } from "@/data/playerUtils";
 import {
@@ -18,11 +18,16 @@ import { teamAccent } from "@/data/teamColors";
 type ProjectionModel = "sps" | "camthomas";
 type CardView = "outlook" | "box" | "percentiles" | "comps";
 
+/** Season ending in `endYear` (2027 → "2026–27"). */
+function nbaSeason(endYear: number): string {
+  return `${endYear - 1}–${String(endYear).slice(-2)}`;
+}
+
 const VIEW_TABS: { id: CardView; label: string; blurb: string }[] = [
   { id: "outlook", label: "Outlook", blurb: "Five-year projection table" },
   { id: "box", label: "Box score", blurb: "This season counting stats" },
   { id: "percentiles", label: "Profile", blurb: "Percentile ranks vs league" },
-  { id: "comps", label: "Comps", blurb: "Historical comparables" },
+  { id: "comps", label: "Comps", blurb: "Closest ten seasons, for reading style" },
 ];
 
 function defaultProjectionModel(player: PlayerCard): ProjectionModel {
@@ -90,13 +95,12 @@ function ProjectionChart({
   player: PlayerCard;
   model: ProjectionModel;
 }) {
-  const BASE_YEAR = 2027;
   const ACTUAL_YEARS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027] as const;
 
   const actuals = ACTUAL_YEARS.map(yr => {
     const raw = player[`actual_fpts_${yr}` as keyof PlayerCard] as number | null;
     let val: number | null = raw != null ? normaliseActual(raw, player.g) : null;
-    if (val == null && yr === BASE_YEAR && (player.season ?? BASE_YEAR) === BASE_YEAR) {
+    if (val == null && yr === SNAPSHOT_YEAR && (player.season ?? SNAPSHOT_YEAR) === SNAPSHOT_YEAR) {
       const live = currentFantasyPts(player);
       val = live > 0 ? live : null;
     }
@@ -104,12 +108,12 @@ function ProjectionChart({
     return { year: String(yr), actual: val };
   }).filter((d): d is { year: string; actual: number } => d !== null);
 
-  const projData = buildHorizonBands(player, model, BASE_YEAR, h => getProj(player, model, h));
+  const projData = buildHorizonBands(player, model, SNAPSHOT_YEAR, h => getProj(player, model, h));
 
   const yValues: number[] = [
     ...actuals.map(d => d.actual),
     ...(["sps", "camthomas"] as const).flatMap(m =>
-      buildHorizonBands(player, m, BASE_YEAR, h => getProj(player, m, h)).flatMap(b => [
+      buildHorizonBands(player, m, SNAPSHOT_YEAR, h => getProj(player, m, h)).flatMap(b => [
         b.proj, b.lo, b.hi,
       ]),
     ),
@@ -122,11 +126,11 @@ function ProjectionChart({
   );
 
   const actualMap = Object.fromEntries(actuals.map(d => [d.year, d.actual]));
-  const anchorYear = String(BASE_YEAR - 1);
+  const anchorYear = String(SNAPSHOT_YEAR - 1);
 
   const combined = allYears.map(year => {
     const actual = actualMap[year] ?? null;
-    const row = Number(year) >= BASE_YEAR ? projData.find(d => d.year === year) : undefined;
+    const row = Number(year) >= SNAPSHOT_YEAR ? projData.find(d => d.year === year) : undefined;
     let proj = row?.proj != null && row.proj > 0 ? row.proj : null;
     if (proj == null && year === anchorYear && actual != null) proj = actual;
     const lo = row && row.sigma > 0 ? row.lo : null;
@@ -140,7 +144,7 @@ function ProjectionChart({
   const projStroke = model === "camthomas" ? "#c084fc" : "#9aa3b0";
 
   const ciTicks = combined.filter(
-    d => Number(d.year) >= BASE_YEAR && d.lo != null && d.hi != null && d.lo < d.hi,
+    d => Number(d.year) >= SNAPSHOT_YEAR && d.lo != null && d.hi != null && d.lo < d.hi,
   );
 
   return (
@@ -149,7 +153,7 @@ function ProjectionChart({
         <div className={styles.chartTitleBlock}>
           <span className={styles.chartTitle}>Fantasy points · career arc</span>
           <span className={styles.chartHint}>
-            Y1 = {BASE_YEAR} snapshot · vertical ticks = 90% backtest RMSE
+            Full-season projection of {nbaSeason(SNAPSHOT_YEAR)} made from seasons through {nbaSeason(SNAPSHOT_YEAR - 1)}. Solid line is this season’s pace. Vertical ticks = 90% backtest RMSE
           </span>
         </div>
       </div>
@@ -187,11 +191,11 @@ function ProjectionChart({
                 }
               />
               <ReferenceLine
-                x={String(BASE_YEAR)}
+                x={String(SNAPSHOT_YEAR)}
                 stroke="#323c50"
                 strokeDasharray="4 4"
                 label={{
-                  value: String(BASE_YEAR),
+                  value: String(SNAPSHOT_YEAR),
                   position: "top",
                   fill: "#5c677a",
                   fontSize: 11,
@@ -294,6 +298,10 @@ function CompsSection({ comps }: { comps: PlayerComp[] }) {
           {limit >= 10 ? "Show 5" : "Show 10"}
         </button>
       </div>
+      <p className={styles.panelIntro}>
+        Closest historical seasons, for reference. CAMTHOMAS weights every comp at similarity 45
+        or above on a separate global scale.
+      </p>
       <div className={styles.compList}>
         {visible.map(comp => (
           <div key={`${comp.player_id}-${comp.comp_year}`} className={styles.compCard}>
@@ -321,9 +329,8 @@ function CompsSection({ comps }: { comps: PlayerComp[] }) {
 }
 
 function FiveYearTable({ player, model }: { player: PlayerCard; model: ProjectionModel }) {
-  const baseYear = 2027;
-  const rows = buildHorizonBands(player, model, baseYear, h => getProj(player, model, h)).map((b, i) => ({
-    season: `${baseYear + b.horizon - 1}–${String(baseYear + b.horizon).slice(2)}`,
+  const rows = buildHorizonBands(player, model, SNAPSHOT_YEAR, h => getProj(player, model, h)).map((b, i) => ({
+    season: nbaSeason(Number(b.year)),
     age: b.age,
     proj: b.proj,
     lo: b.lo,
@@ -407,12 +414,12 @@ function StatsColumn({ player }: { player: PlayerCard }) {
     </InkPanel>
     <InkPanel title="Playmaking" alt>
       <StatBar label="Assist %" value={fmtPct(player.ast_pct)} rank={player.ast_pct_rank ?? 50} />
-      <StatBar label="Turnover %" value={fmtPct(player.tov_pct)} rank={100 - (player.tov_pct_rank ?? 50)} />
+      <StatBar label="Turnover %" value={fmtPct(player.tov_pct)} rank={player.tov_pct_rank ?? 50} />
     </InkPanel>
     <InkPanel title="Defense">
       <StatBar label="Rebound %" value={fmtPct(player.trb_pct)} rank={player.trb_pct_rank ?? 50} />
-      <StatBar label="Block %" value={fmtPct(player.blk_pct)} rank={player.blk_pct_rank ?? 50} />
-      <StatBar label="Steal %" value={fmtPct(player.stl_pct)} rank={player.stl_pct_rank ?? 50} />
+      <StatBar label="Block %" value={fmtPctPoints(player.blk_pct)} rank={player.blk_pct_rank ?? 50} />
+      <StatBar label="Steal %" value={fmtPctPoints(player.stl_pct)} rank={player.stl_pct_rank ?? 50} />
     </InkPanel>
   </>
   );
