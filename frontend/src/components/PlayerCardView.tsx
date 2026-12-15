@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { PlayerCard } from "@/data/mockPlayers";
 import {
   currentFantasyPts, perGame, trueShooting, ftPct,
@@ -8,11 +8,12 @@ import {
   fantasyChartYAxis, seasonFantasyPts, SNAPSHOT_YEAR,
 } from "@/data/playerUtils";
 import {
-  AreaChart, Area, LineChart, Line,
+  LineChart, Line,
   XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
 } from "recharts";
 import styles from "@/styles/PlayerCardView.module.css";
 import { buildHorizonBands } from "@/data/projectionUncertainty";
+import { teamAccent } from "@/data/teamColors";
 
 type ProjectionModel = "sps" | "camthomas";
 type CardView = "outlook" | "box" | "percentiles" | "comps";
@@ -132,8 +133,11 @@ function ProjectionChart({
   const hasPlotData =
     actuals.length > 0 || combined.some(d => d.proj != null && d.proj > 0);
 
-  const bandGradId = `ci-${player.player_id}-${model}`;
-  const projColor = model === "camthomas" ? "#c084fc" : "#8b9cf6";
+  const projStroke = model === "camthomas" ? "#c084fc" : "#9aa3b0";
+
+  const ciTicks = combined.filter(
+    d => Number(d.year) >= BASE_YEAR && d.lo != null && d.hi != null && d.lo < d.hi,
+  );
 
   return (
     <div className={styles.chartWrap}>
@@ -141,7 +145,7 @@ function ProjectionChart({
         <div className={styles.chartTitleBlock}>
           <span className={styles.chartTitle}>Fantasy points · career arc</span>
           <span className={styles.chartHint}>
-            Y1 = {BASE_YEAR} snapshot. Shaded band = 90% backtest RMSE.
+            Y1 = {BASE_YEAR} snapshot · vertical ticks = 90% backtest RMSE
           </span>
         </div>
       </div>
@@ -151,56 +155,81 @@ function ProjectionChart({
       ) : (
         <div className={styles.chartPlot}>
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={combined} margin={{ top: 14, right: 12, bottom: 4, left: 4 }}>
-              <defs>
-                <linearGradient id={bandGradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={projColor} stopOpacity={0.32} />
-                  <stop offset="95%" stopColor={projColor} stopOpacity={0.05} />
-                </linearGradient>
-              </defs>
+            <LineChart data={combined} margin={{ top: 14, right: 12, bottom: 4, left: 4 }}>
               <XAxis
                 dataKey="year"
                 interval="preserveStartEnd"
-                tick={{ fill: "#5c677a", fontSize: 10, fontFamily: "DM Mono" }}
-                axisLine={{ stroke: "#1c2433" }}
+                tick={{ fill: "#5c677a", fontSize: 11, fontFamily: "DM Mono" }}
+                axisLine={{ stroke: "#252d3d" }}
                 tickLine={false}
               />
               <YAxis
                 domain={[0, yMax]}
                 ticks={yTicks}
                 allowDecimals={false}
-                tick={{ fill: "#5c677a", fontSize: 10, fontFamily: "DM Mono" }}
+                tick={{ fill: "#5c677a", fontSize: 11, fontFamily: "DM Mono" }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
                 contentStyle={{
-                  background: "#0e1118", border: "1px solid #283044",
-                  borderRadius: 6, fontSize: 11, fontFamily: "DM Mono",
+                  background: "#12161f", border: "1px solid #323c50",
+                  borderRadius: 2, fontSize: 12, fontFamily: "DM Mono",
                 }}
                 labelStyle={{ color: "#9aa6b8" }}
-                itemStyle={{ color: "#f0f4f9" }}
+                itemStyle={{ color: "#e8edf4" }}
                 formatter={(val: number | string) =>
                   typeof val === "number" && Number.isFinite(val) ? val.toFixed(1) : "—"
                 }
               />
               <ReferenceLine
                 x={String(BASE_YEAR)}
-                stroke="#283044"
+                stroke="#323c50"
                 strokeDasharray="4 4"
                 label={{
                   value: String(BASE_YEAR),
                   position: "top",
                   fill: "#5c677a",
-                  fontSize: 10,
+                  fontSize: 11,
                   fontFamily: "DM Mono",
                 }}
               />
-              <Area type="monotone" dataKey="hi" stroke="none" fill={`url(#${bandGradId})`} connectNulls isAnimationActive={false} legendType="none" />
-              <Area type="monotone" dataKey="lo" stroke="none" fill={`url(#${bandGradId})`} connectNulls isAnimationActive={false} />
-              <Area type="monotone" dataKey="actual" stroke="#3b82f6" strokeWidth={2.5} fill="transparent" name="Actual" activeDot={{ r: 5 }} connectNulls isAnimationActive={false} />
-              <Area type="monotone" dataKey="proj" stroke={projColor} strokeWidth={2.5} strokeDasharray="6 4" fill="transparent" name="Proj" connectNulls={false} isAnimationActive={false} />
-            </AreaChart>
+              {ciTicks.map(d => (
+                <ReferenceLine
+                  key={`ci-${d.year}`}
+                  segment={[
+                    { x: d.year, y: d.lo as number },
+                    { x: d.year, y: d.hi as number },
+                  ]}
+                  stroke="#3a4558"
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                  ifOverflow="extendDomain"
+                />
+              ))}
+              <Line
+                type="monotone"
+                dataKey="actual"
+                stroke="#f4f6fa"
+                strokeWidth={2.25}
+                dot={{ r: 3, fill: "#f4f6fa", strokeWidth: 0 }}
+                activeDot={{ r: 5 }}
+                connectNulls
+                isAnimationActive={false}
+                name="Actual"
+              />
+              <Line
+                type="monotone"
+                dataKey="proj"
+                stroke={projStroke}
+                strokeWidth={2}
+                strokeDasharray="6 4"
+                dot={false}
+                connectNulls={false}
+                isAnimationActive={false}
+                name="Proj"
+              />
+            </LineChart>
           </ResponsiveContainer>
         </div>
       )}
@@ -219,7 +248,7 @@ function CompSparkline({ trajectory }: { trajectory: (number | null)[] }) {
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 2, right: 2, bottom: 0, left: 2 }}>
           <ReferenceLine x="0" stroke="#283044" strokeDasharray="2 2" />
-          <Line type="monotone" dataKey="v" stroke="#a78bfa" strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} />
+          <Line type="monotone" dataKey="v" stroke="#9aa3b0" strokeWidth={1.5} dot={false} connectNulls isAnimationActive={false} />
           <YAxis domain={[0, Math.ceil(maxV * 1.15)]} hide />
           <XAxis dataKey="x" hide />
         </LineChart>
@@ -252,9 +281,7 @@ function CompsSection({ comps }: { comps: PlayerComp[] }) {
   return (
     <section className={styles.section}>
       <div className={styles.compSectionHead}>
-        <h3 className={styles.sectionTitle} style={{ marginBottom: 0 }}>
-          Comparable players
-        </h3>
+        <h3 className={styles.inkBarStandalone}>Comparable players</h3>
         <button
           type="button"
           className={styles.compToggle}
@@ -301,7 +328,7 @@ function FiveYearTable({ player, model }: { player: PlayerCard; model: Projectio
     highlight: i === 0,
   }));
 
-  const projColor = model === "camthomas" ? "#c084fc" : "var(--proj)";
+  const projColor = model === "camthomas" ? "var(--proj-cam)" : "var(--proj)";
 
   return (
     <div className={styles.tableScroll}>
@@ -333,6 +360,23 @@ function FiveYearTable({ player, model }: { player: PlayerCard; model: Projectio
   );
 }
 
+function InkPanel({
+  title,
+  alt,
+  children,
+}: {
+  title: string;
+  alt?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`${styles.statsPanel} ${alt ? styles.statsPanelAlt : ""}`}>
+      <h3 className={styles.inkBar}>{title}</h3>
+      {children}
+    </div>
+  );
+}
+
 function StatsColumn({ player }: { player: PlayerCard }) {
   const ts = trueShooting(player);
   const ftPct_ = ftPct(player);
@@ -340,37 +384,32 @@ function StatsColumn({ player }: { player: PlayerCard }) {
 
   return (
   <>
-    <div className={styles.statsPanel}>
-      <h3 className={styles.sectionTitle}>Vitals</h3>
+    <InkPanel title="Vitals">
       <div className={styles.vitalGrid}>
         <VitalRow label="Height" value={`${Math.floor(h / 12)}'${h % 12}"`} />
         <VitalRow label="Weight" value={`${fmtNum(Math.floor(player.weight_lbs ?? 0))} lb`} />
         <VitalRow label="MPG" value={fmtNum(player.mpg)} />
         <VitalRow label="Draft" value={player.draft_pick != null ? `#${player.draft_pick}` : "Undrafted"} />
       </div>
-    </div>
-    <div className={styles.statsPanel}>
-      <h3 className={styles.sectionTitle}>Scoring</h3>
+    </InkPanel>
+    <InkPanel title="Scoring" alt>
       <StatBar label="True Shoot %" value={fmtPct(ts)} rank={player.ts_pct_rank ?? 50} />
       <StatBar label="Free Throw %" value={fmtPct(ftPct_)} rank={player.ft_pct_rank ?? 50} />
       <StatBar label="Usage %" value={fmtPct(player.usg_pct)} rank={player.usg_pct_rank ?? 50} />
-    </div>
-    <div className={styles.statsPanel}>
-      <h3 className={styles.sectionTitle}>Tendencies</h3>
+    </InkPanel>
+    <InkPanel title="Tendencies">
       <StatBar label="3PT Freq" value={fmtPct(player.x3_freq)} rank={player.x3_freq_rank ?? 50} />
       <StatBar label="FT Freq" value={fmtPct(player.ft_freq)} rank={player.ft_freq_rank ?? 50} />
-    </div>
-    <div className={styles.statsPanel}>
-      <h3 className={styles.sectionTitle}>Playmaking</h3>
+    </InkPanel>
+    <InkPanel title="Playmaking" alt>
       <StatBar label="Assist %" value={fmtPct(player.ast_pct)} rank={player.ast_pct_rank ?? 50} />
       <StatBar label="Turnover %" value={fmtPct(player.tov_pct)} rank={100 - (player.tov_pct_rank ?? 50)} />
-    </div>
-    <div className={styles.statsPanel}>
-      <h3 className={styles.sectionTitle}>Defense</h3>
+    </InkPanel>
+    <InkPanel title="Defense">
       <StatBar label="Rebound %" value={fmtPct(player.trb_pct)} rank={player.trb_pct_rank ?? 50} />
       <StatBar label="Block %" value={fmtPct(player.blk_pct)} rank={player.blk_pct_rank ?? 50} />
       <StatBar label="Steal %" value={fmtPct(player.stl_pct)} rank={player.stl_pct_rank ?? 50} />
-    </div>
+    </InkPanel>
   </>
   );
 }
@@ -385,7 +424,8 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
   const h = player.height_in ?? 0;
   const hasComps = Boolean(comps?.length);
   const hasCarmelo = player.carmelo_y1 != null;
-  const projColor = model === "camthomas" ? "#c084fc" : "#8b9cf6";
+  const projColor = model === "camthomas" ? "#c084fc" : "#9aa3b0";
+  const accent = teamAccent(player.tm);
 
   useEffect(() => {
     setView("outlook");
@@ -399,7 +439,10 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
   return (
     <div className={`${styles.card} fade-up`}>
       <header className={styles.header}>
-        <div className={styles.headshotWrap}>
+        <div
+          className={styles.headshotWrap}
+          style={{ borderLeft: `3px solid ${accent}` }}
+        >
           <img
             className={styles.headshot}
             src={`https://cdn.nba.com/headshots/nba/latest/1040x760/${player.nba_person_id}.png`}
@@ -408,23 +451,22 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
           />
         </div>
         <div className={styles.headerLeft}>
-          <h1 className={styles.playerName}>{player.player}</h1>
+          <h1 className={`${styles.playerName} cond`}>{player.player}</h1>
           <div className={styles.headerMeta}>
-            <span className={styles.team}>{shortTeam(player.tm)}</span>
+            <span className={styles.team} style={{ color: accent }}>{shortTeam(player.tm)}</span>
             <span className={styles.sep}>·</span>
             <span className={styles.pos}>{shortPos(player.pos)}</span>
             <span className={styles.sep}>·</span>
             <span className={styles.age}>{player.age} yrs · {player.g} gp</span>
-          </div>
-          <div className={styles.vitalChips}>
-            <span className={styles.chip}>{Math.floor(h / 12)}′{h % 12}″</span>
-            <span className={styles.chip}>{fmtNum(Math.floor(player.weight_lbs ?? 0))} lb</span>
-            <span className={styles.chip}>{fmtNum(player.mpg)} mpg</span>
+            <span className={styles.sep}>·</span>
+            <span className={styles.vitalsInline}>
+              {Math.floor(h / 12)}′{h % 12}″ · {fmtNum(Math.floor(player.weight_lbs ?? 0))} lb · {fmtNum(player.mpg)} mpg
+            </span>
           </div>
         </div>
         <div className={styles.headerRight}>
           <div className={styles.bigStat}>
-            <span className={`${styles.bigStatVal} mono`}>
+            <span className={`${styles.bigStatVal} mono cond`}>
               {Number.isFinite(fpts) ? fpts.toFixed(1) : "—"}
             </span>
             <span className={styles.bigStatLabel}>{SNAPSHOT_YEAR} season · fpts/g</span>
@@ -448,14 +490,14 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
           )}
           <div className={styles.chartSwatches}>
             <span className={styles.swatch}>
-              <span className={styles.swatchLine} /> Actual
+              <span className={`${styles.swatchLine} ${styles.swatchLineActual}`} /> Actual
             </span>
             <span className={styles.swatch}>
               <span className={`${styles.swatchLine} ${styles.swatchLineProj}`} style={{ borderColor: projColor }} />
               {model === "camthomas" ? "CAMTHOMAS" : "SPS"}
             </span>
             <span className={styles.swatch}>
-              <span className={styles.swatchBand} /> 90%
+              <span className={styles.swatchTick} /> 90% tick
             </span>
           </div>
         </div>
@@ -493,7 +535,7 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
         {view === "outlook" && (
           <div id="panel-outlook" role="tabpanel" className={styles.viewPanel}>
             <section className={styles.section}>
-              <h3 className={styles.sectionTitle}>
+              <h3 className={styles.inkBarStandalone}>
                 5-year outlook
                 {model === "camthomas" && <span className={styles.modelBadge}>CAMTHOMAS</span>}
               </h3>
@@ -505,7 +547,7 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
         {view === "box" && (
           <div id="panel-box" role="tabpanel" className={styles.viewPanel}>
             <section className={styles.section}>
-              <h3 className={styles.sectionTitle}>Per game · {SNAPSHOT_YEAR} season</h3>
+              <h3 className={styles.inkBarStandalone}>Per game · {SNAPSHOT_YEAR} season</h3>
               <div className={styles.projGrid}>
                 <ProjStat label="PTS" value={fmtNum(pg.pts)} />
                 <ProjStat label="REB" value={fmtNum(pg.trb)} />
@@ -518,7 +560,7 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
               </div>
             </section>
             <section className={styles.section}>
-              <h3 className={styles.sectionTitle}>Bio</h3>
+              <h3 className={styles.inkBarStandalone}>Bio</h3>
               <div className={styles.bioGrid}>
                 <BioItem label="Height" value={`${Math.floor(h / 12)}′${h % 12}″`} />
                 <BioItem label="Weight" value={`${fmtNum(Math.floor(player.weight_lbs ?? 0))} lb`} />

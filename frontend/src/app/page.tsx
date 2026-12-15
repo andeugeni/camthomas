@@ -5,6 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { MOCK_PLAYERS, PlayerCard } from "@/data/mockPlayers";
 import { seasonFantasyPts, shortTeam, shortPos } from "@/data/playerUtils";
+import { teamAccent } from "@/data/teamColors";
 import PlayerCardView from "@/components/PlayerCardView";
 import styles from "@/styles/page.module.css";
 import siteBtn from "@/styles/siteButton.module.css";
@@ -136,13 +137,14 @@ export default function Home() {
         {filtered.map(p => {
           const rank = PLAYERS.findIndex(x => x.player_id === p.player_id) + 1;
           const fpts = seasonFantasyPts(p);
+          const accent = teamAccent(p.tm);
+          const isActive = selected.player_id === p.player_id;
           return (
             <button
               key={p.player_id}
               type="button"
-              className={`${styles.playerRow} ${
-                selected.player_id === p.player_id ? styles.playerRowActive : ""
-              }`}
+              className={`${styles.playerRow} ${isActive ? styles.playerRowActive : ""}`}
+              style={isActive ? { borderLeftColor: accent } : undefined}
               onClick={() => selectPlayer(p)}
             >
               <span className={`${styles.rankNum} mono`} style={{ color: rankColor(rank, PLAYERS.length) }}>

@@ -36,7 +36,9 @@ export default function RedraftMethodology({
     <article className={styles.methodology} aria-label="Redraft board methodology">
       <header className={styles.methodologyHeader}>
         <p className={styles.methodologyKicker}>CAMTHOMAS · Redraft Rankings · Methodology</p>
-        <h2 className={styles.methodologyTitle}>How this board is built</h2>
+        <h2 className={`${styles.inkBarStandalone} ${styles.methodologyTitleInk}`}>
+          How this board is built
+        </h2>
         <p className={styles.methodologyLead}>
           This page ranks eligible NBA players for single-season (redraft) fantasy value. It combines
           a statistical baseline projection (Basketball Reference Simple Projection System, extended

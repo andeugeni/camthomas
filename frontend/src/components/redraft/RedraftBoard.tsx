@@ -12,6 +12,7 @@ import type {
 } from "@/lib/redraftProjections";
 import styles from "@/styles/redraftProjections.module.css";
 import RedraftMethodology from "@/components/redraft/RedraftMethodology";
+import { teamAccent } from "@/data/teamColors";
 
 const ModelComparisonModal = dynamic(() => import("@/components/ModelComparisonModal"), {
   ssr: false,
@@ -188,7 +189,9 @@ export default function RedraftBoard() {
       {error && <p className={styles.fpError}>{error}</p>}
 
       {!loading && !error && data && (
-        <div className={styles.tableWrap}>
+        <>
+          <h2 className={styles.inkBarStandalone}>Rankings</h2>
+          <div className={styles.tableWrap}>
           <table className={styles.fpTable}>
             <thead>
               <tr>
@@ -222,9 +225,15 @@ export default function RedraftBoard() {
               {rows.map(row => {
                 const rk = displayRank(row);
                 const s = displayStats(row);
+                const accent = teamAccent(row.tm);
                 return (
                   <tr key={row.player_id}>
-                    <td className={`${styles.mono} ${styles.colRk}`}>{rk}</td>
+                    <td
+                      className={`${styles.mono} ${styles.colRk} ${styles.colRkAccent}`}
+                      style={{ borderLeftColor: accent }}
+                    >
+                      {rk}
+                    </td>
                     <td className={styles.colPlayer}>
                       <Link
                         href={`/?player=${encodeURIComponent(row.player_id)}`}
@@ -233,7 +242,9 @@ export default function RedraftBoard() {
                         {row.player}
                       </Link>
                       <span className={styles.playerMeta}>
-                        {row.tm} · {row.pos_tags.join(" · ")}
+                        <span style={{ color: accent }}>{row.tm}</span>
+                        {" · "}
+                        {row.pos_tags.join(" · ")}
                       </span>
                     </td>
                     <td className={`${styles.mono} ${styles.colNum} ${styles.fptsCell}`}>
@@ -266,6 +277,7 @@ export default function RedraftBoard() {
           </table>
           {rows.length === 0 && <p className={styles.fpStatus}>No players in this filter.</p>}
         </div>
+        </>
       )}
 
       <footer className={styles.fpFooter}>

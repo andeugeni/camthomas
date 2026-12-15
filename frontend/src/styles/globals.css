@@ -1,26 +1,31 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Barlow+Condensed:wght@300;400;500;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap');
 
 :root {
-  --bg:        #06070a;
-  --bg2:       #0e1118;
-  --bg3:       #151a24;
-  --border:    #1c2433;
-  --border2:   #283044;
-  --text:      #f0f4f9;
+  --bg:        #0a0c10;
+  --bg2:       #12161f;
+  --bg3:       #141820;
+  --panel-alt: #181d28;
+  --border:    #252d3d;
+  --border2:   #323c50;
+  --text:      #e8edf4;
   --text2:     #9aa6b8;
   --text3:     #5c677a;
   --accent:    #4d8fff;
   --accent2:   #2d6ae0;
-  --accent-glow: rgba(77, 143, 255, 0.35);
-  --good:      #34d399;
-  --mid:       #fbbf24;
-  --avg:       #f59e0b;
-  --bad:       #f87171;
-  --proj:      #a78bfa;
+  --accent-glow: rgba(77, 143, 255, 0.2);
+  --ink:       #e5c21a;
+  --ink-fg:    #0a0c10;
+  --good:      #5b9fff;
+  --mid:       #c4a84a;
+  --avg:       #9aa3b0;
+  --bad:       #f07178;
+  --proj:      #9aa3b0;
   --proj-cam:  #c084fc;
-  --ci:        rgba(167, 139, 250, 0.14);
-  --radius:    10px;
-  --radius-sm: 6px;
+  --chart-actual: #f4f6fa;
+  --ci-tick:   #3a4558;
+  --ci:        rgba(58, 69, 88, 0.35);
+  --radius:    4px;
+  --radius-sm: 2px;
   --space-1: 8px;
   --space-2: 16px;
   --space-3: 24px;
@@ -29,14 +34,14 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { font-size: 14px; }
+html { font-size: 16px; }
 
 body {
   background: var(--bg);
   color: var(--text);
   font-family: 'Barlow', sans-serif;
   font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   min-height: 100dvh;
 }
