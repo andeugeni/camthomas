@@ -25,6 +25,10 @@ const VIEW_TABS: { id: CardView; label: string; blurb: string }[] = [
   { id: "comps", label: "Comps", blurb: "Historical comparables" },
 ];
 
+function defaultProjectionModel(player: PlayerCard): ProjectionModel {
+  return player.carmelo_y1 != null ? "camthomas" : "sps";
+}
+
 function getProj(player: PlayerCard, model: ProjectionModel, i: number): number {
   let v: number | null | undefined;
   if (model === "camthomas") {
@@ -48,18 +52,18 @@ function ModelToggle({ model, onChange, player, className }: {
     <div className={`${styles.modelToggle} ${className ?? ""}`} role="group" aria-label="Projection model">
       <button
         type="button"
-        className={`${styles.modelBtn} ${model === "sps" ? styles.modelBtnActive : ""}`}
-        onClick={() => onChange("sps")}
-      >
-        SPS
-      </button>
-      <button
-        type="button"
         className={`${styles.modelBtn} ${model === "camthomas" ? styles.modelBtnActive : ""}`}
         onClick={() => onChange("camthomas")}
         disabled={!player?.carmelo_y1}
       >
         CAMTHOMAS
+      </button>
+      <button
+        type="button"
+        className={`${styles.modelBtn} ${model === "sps" ? styles.modelBtnActive : ""}`}
+        onClick={() => onChange("sps")}
+      >
+        SPS
       </button>
     </div>
   );
@@ -415,7 +419,7 @@ function StatsColumn({ player }: { player: PlayerCard }) {
 }
 
 export default function PlayerCardView({ player, comps }: { player: PlayerCard; comps?: PlayerComp[] }) {
-  const [model, setModel] = useState<ProjectionModel>("sps");
+  const [model, setModel] = useState<ProjectionModel>(() => defaultProjectionModel(player));
   const [view, setView] = useState<CardView>("outlook");
   const pg = perGame(player);
   const fpts = seasonFantasyPts(player);
@@ -429,8 +433,8 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
 
   useEffect(() => {
     setView("outlook");
-    setModel("sps");
-  }, [player.player_id]);
+    setModel(defaultProjectionModel(player));
+  }, [player.player_id, player.carmelo_y1]);
 
   useEffect(() => {
     if (view === "comps" && !hasComps) setView("outlook");

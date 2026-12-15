@@ -43,7 +43,7 @@ export default function RedraftBoard() {
   const [loading, setLoading] = useState(true);
   const [model, setModel] = useState<RedraftModel>("carmelo");
   const [posTab, setPosTab] = useState<PosTab>("Overall");
-  const [statView, setStatView] = useState<StatView>("projected");
+  const [statView, setStatView] = useState<StatView>("actual");
   const [search, setSearch] = useState("");
   const [methodologyOpen, setMethodologyOpen] = useState(false);
   const [modelEvalOpen, setModelEvalOpen] = useState(false);
@@ -128,13 +128,6 @@ export default function RedraftBoard() {
             <div className={styles.segment} role="group" aria-label="Stat view">
               <button
                 type="button"
-                className={statView === "projected" ? styles.segmentOn : styles.segmentOff}
-                onClick={() => setStatView("projected")}
-              >
-                Projected
-              </button>
-              <button
-                type="button"
                 className={statView === "actual" ? styles.segmentOn : styles.segmentOff}
                 onClick={() => setStatView("actual")}
               >
@@ -142,6 +135,13 @@ export default function RedraftBoard() {
                 <span className={styles.segmentHint}>
                   {data?.actual_season_label ?? "2026–27"}
                 </span>
+              </button>
+              <button
+                type="button"
+                className={statView === "projected" ? styles.segmentOn : styles.segmentOff}
+                onClick={() => setStatView("projected")}
+              >
+                Projected
               </button>
             </div>
           </div>
