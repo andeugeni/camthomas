@@ -27,6 +27,7 @@ function rmse(model: UncertaintyModel, horizon: number, age: number): number {
   return row[bucket] ?? row._pool ?? 5;
 }
 
+/** Age during the forecast season. Horizon 1 is product year 0: the card age. */
 export function ageAtHorizon(
   playerAge: number,
   baseYear: number,
@@ -34,7 +35,7 @@ export function ageAtHorizon(
   horizon: number,
 ): number {
   const season = playerSeason ?? baseYear;
-  return playerAge + (baseYear - season) + horizon;
+  return playerAge + (baseYear - season) + horizon - 1;
 }
 
 export type PriorProjectionFields = {
@@ -73,6 +74,7 @@ export function buildHorizonBands(
   horizons: number[] = [1, 2, 3, 4, 5],
 ) {
   return horizons.map(i => {
+    // File column y{i} is product year i-1. Year 0 sits on the actual-season tick.
     const year = baseYear + i - 1;
     const age = ageAtHorizon(player.age, baseYear, player.season, i);
     const proj = projectionCenter(player, model, i, getCurrent);
