@@ -351,7 +351,7 @@ def _per36_to_per_game(wide: pd.DataFrame) -> pd.DataFrame:
 # Main entry point
 # ---------------------------------------------------------------------------
 
-def run(base_year: int = 2026) -> pd.DataFrame:
+def run(base_year: int | None = None) -> pd.DataFrame:
     """
     Build the full projection table:
       - 3 years of per-game actuals  ({stat}_pg_{year}, fantasy_pts_{year})
@@ -360,11 +360,21 @@ def run(base_year: int = 2026) -> pd.DataFrame:
     Parameters
     ----------
     base_year : int
-        Most recent completed season.  Default 2025 → projects 2025-26 onward.
+        Most recent completed season. Year 1 is the season after this.
+        None detects that season from totals (max GP >= 70, else step back).
     """
+    if base_year is None:
+        from src.data.seasons import projection_season
+        base_year = projection_season()
+
     from src.data.pipeline import load_all_totals, compute_league_totals_by_season
 
     years      = [base_year, base_year - 1, base_year - 2]
+    log.info(
+        "SPS inputs %s (weights 6/3/1). Year 0 = %d is not an input.",
+        years,
+        base_year + 1,
+    )
     all_totals = load_all_totals(min(years), max(years))
     league_df  = compute_league_totals_by_season(all_totals)
 
@@ -452,7 +462,9 @@ if __name__ == "__main__":
     import sys
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
-    base    = int(sys.argv[1]) if len(sys.argv) > 1 else 2026
+    from src.data.seasons import projection_season
+
+    base = int(sys.argv[1]) if len(sys.argv) > 1 else projection_season()
     results = run(base)
     save(results, base)
 
