@@ -34,7 +34,6 @@ import pandas as pd
 ROOT          = Path(__file__).resolve().parents[2]
 RAW_DIR       = ROOT / "data" / "raw"
 PROCESSED_DIR = ROOT / "data" / "processed"
-OUT_PATH      = PROCESSED_DIR / "player_cards_2026.csv"
 
 # ---------------------------------------------------------------------------
 # Fantasy scoring (DraftKings default — must match projections.py)
@@ -115,29 +114,19 @@ def _pts_from_components(x2p: pd.Series, x3p: pd.Series, ft: pd.Series) -> pd.Se
 # Step 1 — Load 2025 projections output + totals
 # ---------------------------------------------------------------------------
 
-def load_2025_projections(base_year: int) -> pd.DataFrame:
-    proj_cache = PROCESSED_DIR / f"sps_projections_{base_year}.csv"
-    if proj_cache.exists():
-        log.info("Loading cached projections: %s", proj_cache)
-        return pd.read_csv(proj_cache)
-
-    log.info("No cached projections found — running project_season().")
-    try:
-        import sys
-        sys.path.insert(0, str(ROOT / "src"))
-        from models.projections import project_season
-        from data.pipeline import build_3yr_table, compute_league_totals
-
-        df     = build_3yr_table(base_year)
-        league = compute_league_totals(base_year)
-        proj   = project_season(df, league, base_year)
-        PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-        proj.to_csv(proj_cache, index=False)
-        log.info("Projections saved -> %s", proj_cache)
-        return proj
-    except Exception as exc:
-        log.warning("Could not run projections (%s). Will try raw totals only.", exc)
-        return pd.DataFrame()
+def load_sps_projections(base_year: int) -> pd.DataFrame:
+    """Load projections_{base_year}.csv from projections.run (via Makefile)."""
+    for name in (f"projections_{base_year}.csv", f"sps_projections_{base_year}.csv"):
+        path = PROCESSED_DIR / name
+        if path.exists():
+            log.info("Loading projections: %s", path)
+            return pd.read_csv(path)
+    log.warning(
+        "No projections for base_year=%d — run: make projections (or python -m src.models.projections %d)",
+        base_year,
+        base_year,
+    )
+    return pd.DataFrame()
 
 
 def load_raw_totals(base_year: int) -> pd.DataFrame:
@@ -223,6 +212,81 @@ def add_tendency_cols(df: pd.DataFrame, year: int) -> pd.DataFrame:
 # Step 5 — Historical actuals arc
 # ---------------------------------------------------------------------------
 
+def _actuals_wide_from_raw(
+    year: int,
+    player_ids: pd.Series,
+) -> pd.DataFrame:
+    """Per-game actuals for one season from player_totals_{year}.csv."""
+    raw = _safe_read(RAW_DIR / f"player_totals_{year}.csv")
+    if raw.empty or "player_id" not in raw.columns:
+        return pd.DataFrame()
+    ids = player_ids.astype(str)
+    raw = raw.copy()
+    raw["player_id"] = raw["player_id"].astype(str)
+    raw = raw[raw["player_id"].isin(ids)]
+    g = raw["g"].replace(0, np.nan) if "g" in raw.columns else pd.Series(np.nan, index=raw.index)
+
+    raw[f"actual_fpts_{year}"] = _fantasy_pts_from_row(raw) / g
+    x2p = raw.get("x2p", pd.Series(0.0, index=raw.index)).fillna(0)
+    x3p = raw.get("x3p", pd.Series(0.0, index=raw.index)).fillna(0)
+    ft = raw.get("ft", pd.Series(0.0, index=raw.index)).fillna(0)
+    raw[f"actual_pts_{year}"] = _pts_from_components(x2p, x3p, ft) / g
+    for stat in ["trb", "ast", "stl", "blk", "tov"]:
+        raw[f"actual_{stat}_{year}"] = raw[stat].fillna(0) / g if stat in raw.columns else np.nan
+
+    keep_cols = ["player_id"] + [
+        f"actual_{m}_{year}"
+        for m in ["fpts", "pts", "trb", "ast", "stl", "blk", "tov"]
+        if f"actual_{m}_{year}" in raw.columns
+    ]
+    return raw[keep_cols].drop_duplicates(subset="player_id", keep="first")
+
+
+def _overlay_actuals_from_raw(
+    result: pd.DataFrame,
+    years: list[int],
+    player_ids: pd.Series,
+) -> pd.DataFrame:
+    """
+    Fill actual_{metric}_{year} from raw totals when historical table is missing
+    that year (always refreshes the latest season so in-progress years work).
+    """
+    if result.empty:
+        result = pd.DataFrame({"player_id": player_ids.astype(str)})
+    else:
+        result = result.copy()
+        result["player_id"] = result["player_id"].astype(str)
+
+    latest = max(years)
+    for y in years:
+        cols = [f"actual_{m}_{y}" for m in ["fpts", "pts", "trb", "ast", "stl", "blk", "tov"]]
+        need_overlay = y == latest
+        if not need_overlay:
+            for c in cols:
+                if c not in result.columns or result[c].isna().all():
+                    need_overlay = True
+                    break
+        if not need_overlay:
+            continue
+
+        patch = _actuals_wide_from_raw(y, player_ids)
+        if patch.empty:
+            log.warning("No raw totals for %d — cannot fill actuals arc.", y)
+            continue
+
+        result = result.drop(columns=[c for c in cols if c in result.columns], errors="ignore")
+        result = result.merge(patch, on="player_id", how="left")
+        log.info("Actuals arc: overlaid season %d from raw totals (%d players).", y, len(patch))
+
+    for y in years:
+        for metric in ["fpts", "pts", "trb", "ast", "stl", "blk", "tov"]:
+            col = f"actual_{metric}_{y}"
+            if col not in result.columns:
+                result[col] = np.nan
+
+    return result
+
+
 def build_actuals_arc(
     current_player_ids: pd.Series,
     base_year: int,
@@ -240,7 +304,6 @@ def build_actuals_arc(
     Missing seasons = NaN.
     """
     years = list(range(base_year - n_back, base_year + 1))
-    print("YEARS: ", years)
 
     path = PROCESSED_DIR / "historical_actuals.csv"
     stat_cols_y0 = [f"{s}_y0" for s in PROJ_STATS]
@@ -291,41 +354,12 @@ def build_actuals_arc(
                     if col not in result.columns:
                         result[col] = np.nan
 
-            return result
+            return _overlay_actuals_from_raw(result, years, current_player_ids)
 
     # Fallback: load raw totals year by year
     log.warning("historical_actuals.csv missing or incomplete — loading raw totals per year.")
-    all_frames = {}
-    for y in years:
-        print(y)
-        raw = _safe_read(RAW_DIR / f"player_totals_{y}.csv")
-        if raw.empty or "player_id" not in raw.columns:
-            continue
-        raw = raw[raw["player_id"].isin(current_player_ids)].copy()
-        g = raw["g"].replace(0, np.nan) if "g" in raw.columns else pd.Series(np.nan, index=raw.index)
-
-        raw[f"actual_fpts_{y}"] = _fantasy_pts_from_row(raw) / g
-        x2p = raw.get("x2p", pd.Series(0.0, index=raw.index)).fillna(0)
-        x3p = raw.get("x3p", pd.Series(0.0, index=raw.index)).fillna(0)
-        ft  = raw.get("ft",  pd.Series(0.0, index=raw.index)).fillna(0)
-        raw[f"actual_pts_{y}"] = _pts_from_components(x2p, x3p, ft) / g
-        for stat in ["trb", "ast", "stl", "blk", "tov"]:
-            raw[f"actual_{stat}_{y}"] = raw[stat].fillna(0) / g if stat in raw.columns else np.nan
-
-        keep_cols = ["player_id"] + [f"actual_{m}_{y}" for m in ["fpts", "pts", "trb", "ast", "stl", "blk", "tov"]]
-        keep_cols = [c for c in keep_cols if c in raw.columns]
-        all_frames[y] = raw[keep_cols].set_index("player_id")
-
-    if not all_frames:
-        result = pd.DataFrame({"player_id": current_player_ids})
-        for y in years:
-            for metric in ["fpts", "pts", "trb", "ast", "stl", "blk", "tov"]:
-                result[f"actual_{metric}_{y}"] = np.nan
-        return result
-
-    merged = pd.concat(all_frames.values(), axis=1).reset_index()
-    merged.columns.name = None
-    return merged
+    result = pd.DataFrame({"player_id": current_player_ids.astype(str)})
+    return _overlay_actuals_from_raw(result, years, current_player_ids)
 
 
 # ---------------------------------------------------------------------------
@@ -346,9 +380,9 @@ def build_projection_arc(
         proj_stl_y{i}   — steals per game
         proj_blk_y{i}   — blocks per game
         proj_tov_y{i}   — turnovers per game
-        ci_lo_y{i}, ci_hi_y{i}  — ±20% CI on fpts
+        ci_lo_y{i}, ci_hi_y{i}  — ~90% interval from backtest RMSE (horizon × age bucket)
     """
-    path = PROCESSED_DIR / "projections_2026.csv"
+    path = PROCESSED_DIR / f"projections_{base_year}.csv"
 
     all_cols = []
     for i in range(1, n_future + 1):
@@ -357,22 +391,18 @@ def build_projection_arc(
         all_cols += [f"ci_lo_y{i}", f"ci_hi_y{i}"]
 
     if not path.exists():
-        log.warning("projections_2026.csv not found — arc will be stub.")
+        log.warning("projections_%d.csv not found — arc will be stub.", base_year)
         df_empty = pd.DataFrame({"player_id": current_player_ids})
         for c in all_cols:
             df_empty[c] = np.nan
         return df_empty
 
     proj_hist = pd.read_csv(path)
-
-    subset = pd.DataFrame()
-    for snap_yr in [base_year, base_year - 1]:
-        subset = proj_hist[
-            (proj_hist["player_id"].isin(current_player_ids))
-        ]
-        if not subset.empty:
-            log.info("Using snapshot_year=%d for projection arc.", snap_yr)
-            break
+    proj_hist["player_id"] = proj_hist["player_id"].astype(str)
+    ids = current_player_ids.astype(str)
+    subset = proj_hist[proj_hist["player_id"].isin(ids)].copy()
+    if not subset.empty:
+        log.info("Projection arc from projections_%d.csv (%d rows).", base_year, len(subset))
 
     if subset.empty:
         log.warning("No matching snapshot rows — arc will be empty.")
@@ -380,6 +410,11 @@ def build_projection_arc(
         for c in all_cols:
             df_empty[c] = np.nan
         return df_empty
+
+    from src.models.projection_uncertainty import fantasy_pts_band, load_rmse_table
+
+    rmse_table = load_rmse_table()
+    ages = subset["age"].astype(float) if "age" in subset.columns else pd.Series(30.0, index=subset.index)
 
     result = subset[["player_id"]].copy().reset_index(drop=True)
 
@@ -395,8 +430,12 @@ def build_projection_arc(
             if col in subset.columns:
                 fpts += subset[col].fillna(0) * w
         result[f"proj_fpts_y{i}"] = fpts.values
-        result[f"ci_lo_y{i}"]     = (fpts * 0.80).values
-        result[f"ci_hi_y{i}"]     = (fpts * 1.20).values
+        lo_hi = [
+            fantasy_pts_band(float(ft), "sps", i, float(ag), rmse_table)
+            for ft, ag in zip(fpts, ages)
+        ]
+        result[f"ci_lo_y{i}"] = [x[0] for x in lo_hi]
+        result[f"ci_hi_y{i}"] = [x[1] for x in lo_hi]
 
         # Points per game from per-game components
         x2p = subset.get(f"x2p_pg_y{i}", pd.Series(0.0, index=subset.index)).fillna(0)
@@ -505,6 +544,36 @@ def _get_master_player_list(base_year: int) -> pd.DataFrame:
     master["player_id"] = master["player_id"].astype(str)
     return master.drop_duplicates(subset="player_id", keep="first")
 
+def _prune_duplicate_projection_columns(df: pd.DataFrame, base_year: int) -> pd.DataFrame:
+    """Drop raw projections_* merge columns; keep arc_proj fields only."""
+    drop: list[str] = []
+    for i in range(1, 6):
+        if f"proj_fpts_y{i}" not in df.columns:
+            continue
+        for c in (f"fantasy_pts_y{i}", f"proj_mpg_y{i}"):
+            if c in df.columns:
+                drop.append(c)
+        for stat in PROJ_STATS:
+            c = f"{stat}_pg_y{i}"
+            if c in df.columns:
+                drop.append(c)
+    for y in range(base_year - 2, base_year + 1):
+        if f"actual_fpts_{y}" in df.columns:
+            c = f"fantasy_pts_{y}"
+            if c in df.columns:
+                drop.append(c)
+        for stat in PROJ_STATS:
+            c = f"{stat}_pg_{y}"
+            if c in df.columns:
+                drop.append(c)
+        for c in (f"mp_{y}", f"mpg_{y}", f"g_{y}"):
+            if c in df.columns:
+                drop.append(c)
+    if not drop:
+        return df
+    return df.drop(columns=list(dict.fromkeys(drop)), errors="ignore")
+
+
 def build(base_year: int = 2026) -> pd.DataFrame:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -514,14 +583,16 @@ def build(base_year: int = 2026) -> pd.DataFrame:
     log.info("Master player list built: %d players identified from 3-year window.", len(base))
 
     # ── 2. Load Projections and Current Totals ──────────────────────────
-    proj = load_2025_projections(base_year)
+    proj = load_sps_projections(base_year)
     raw  = load_raw_totals(base_year)
 
-    # Merge current stats onto our master list
+    # Identity from projections only (arc_proj supplies proj_fpts_y* / ci bands)
     if not proj.empty:
         proj["player_id"] = proj["player_id"].astype(str)
-        # We use outer here just in case projections has a rookie not in totals yet
-        base = base.merge(proj, on="player_id", how="outer", suffixes=("", "_proj"))
+        id_cols_proj = [c for c in ["player_id", "player", "age"] if c in proj.columns]
+        slim = proj[id_cols_proj].drop_duplicates(subset="player_id")
+        base["player_id"] = base["player_id"].astype(str)
+        base = base.merge(slim, on="player_id", how="outer", suffixes=("", "_proj"))
     
     if not raw.empty:
         raw["player_id"] = raw["player_id"].astype(str)
@@ -580,15 +651,9 @@ def build(base_year: int = 2026) -> pd.DataFrame:
 
     base = add_percentiles(base, hist_ref)
 
-    # ── 7. Percentiles ────────────────────────────────────────────────────
-    hist_ref = None
-    hist_path = PROCESSED_DIR / "historical_sps_projections.csv"
-    if hist_path.exists():
-        hist_ref = pd.read_csv(hist_path, usecols=lambda c: not c.startswith("proj"))
+    base = _prune_duplicate_projection_columns(base, base_year)
 
-    base = add_percentiles(base, hist_ref)
-
-    # ── 8. Clean up and enforce schema order ─────────────────────────────
+    # ── 7. Clean up and enforce schema order ─────────────────────────────
     id_cols      = ["player_id", "player", "age", "team", "pos"]
     bio_cols     = ["ht_inches", "wt", "draft_pick"]
     proj_main    = ["proj_mpg", "fantasy_pts"]
@@ -619,10 +684,11 @@ def build(base_year: int = 2026) -> pd.DataFrame:
     final = base[ordered + remainder]
 
     # ── 9. Export ─────────────────────────────────────────────────────────
-    final.to_csv(OUT_PATH, index=False)
+    out_path = PROCESSED_DIR / f"player_cards_{base_year}.csv"
+    final.to_csv(out_path, index=False)
     log.info(
         "player_cards_%d.csv written: %d players × %d columns → %s",
-        base_year, len(final), len(final.columns), OUT_PATH,
+        base_year, len(final), len(final.columns), out_path,
     )
 
     if "fantasy_pts" in final.columns and "player" in final.columns:
@@ -638,7 +704,7 @@ def build(base_year: int = 2026) -> pd.DataFrame:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build player_cards_{year}.csv")
-    parser.add_argument("--base-year", type=int, default=2026,
-                        help="Most recent completed season (default: 2026)")
+    parser.add_argument("--base-year", type=int, default=2027,
+                        help="Snapshot season end-year (default: 2027 = 2026-27 NBA season)")
     args = parser.parse_args()
     build(args.base_year)
