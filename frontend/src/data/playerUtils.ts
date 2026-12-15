@@ -9,7 +9,7 @@ import { PlayerCard } from "./mockPlayers";
 // DraftKings scoring
 const FW: Record<string, number> = {
   x2p: 1.5, x3p: 2.25, ft: 0.75,
-  trb: 1.25, ast: 1.25, stl: 2.0, blk: 2.0, tov: -1,
+  trb: 1.25, ast: 1.5, stl: 2.0, blk: 2.0, tov: -1,
 };
 
 
@@ -33,6 +33,9 @@ export function perGame(p: PlayerCard) {
     fga:  p.fga  / g,
   };
 }
+
+/** Matches pipeline snapshot (see export_frontend --base-year). */
+export const SNAPSHOT_YEAR = 2027;
 
 // ── Current-season fantasy pts/g from raw totals ──────────────────────────────
 
@@ -135,15 +138,40 @@ export function category(proj_fpts_y1: number): string {
   return "Fringe";
 }
 
-// ── Historical actuals: convert raw season total → per-game fpts ─────────────
-// The CSV stores actual_20XX as season total fantasy pts (not per-game).
-// We don't have per-game broken out, so we display as-is and label accordingly.
-// If the value is > 500 it's almost certainly a season total; divide by ~75.
-// (A cleaner fix is to store per-game in build_player_cards.py directly.)
+// ── Historical actuals (per-game DK fpts from build_player_cards.py) ───────────
 
 export function normaliseActual(raw: number, g?: number): number {
   if (!raw) return 0;
-  // Heuristic: if value > 200, it's a season total — convert to per-game
+  // Legacy exports stored season totals; modern pipeline stores per-game only.
   if (raw > 200) return g ? raw / g : raw / 75;
   return raw;
+}
+
+/** DK fpts/g for a calendar season (snapshot year or historical actual_fpts_*). */
+/** Shared Y-axis for projection chart (same scale for SPS vs CAMTHOMAS). */
+export function fantasyChartYAxis(values: number[]): { domainMax: number; ticks: number[] } {
+  const finite = values.filter(v => Number.isFinite(v) && v > 0);
+  const peak = finite.length > 0 ? Math.max(...finite) : 45;
+  const padded = peak * 1.06;
+
+  // Elite seasons (high fpts/g): wider range → 10pt ticks; otherwise 5.
+  const step = peak >= 52 || padded > 58 ? 10 : 5;
+  const domainMax = Math.max(step * 2, Math.ceil(padded / step) * step);
+
+  const ticks: number[] = [];
+  for (let t = 0; t <= domainMax; t += step) ticks.push(t);
+  return { domainMax, ticks };
+}
+
+export function seasonFantasyPts(p: PlayerCard, year: number = SNAPSHOT_YEAR): number {
+  const key = `actual_fpts_${year}` as keyof PlayerCard;
+  const raw = p[key] as number | null | undefined;
+  if (raw != null && raw > 0) return normaliseActual(raw, p.g);
+
+  const cardSeason = Math.round(Number(p.season) || year);
+  if (cardSeason === year) {
+    const live = currentFantasyPts(p);
+    if (live > 0) return live;
+  }
+  return 0;
 }

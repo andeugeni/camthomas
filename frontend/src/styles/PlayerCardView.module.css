@@ -64,6 +64,13 @@
   margin-top: 3px;
 }
 
+.bigStatSub {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--proj);
+  margin-top: 6px;
+}
+
 /* ── Body layout ───────────────────────────────── */
 .body {
   display: grid;
@@ -165,6 +172,18 @@
   margin-bottom: 22px;
 }
 
+.chartPlot {
+  width: 100%;
+  height: 200px;
+  min-height: 200px;
+}
+
+.sparkPlot {
+  width: 100%;
+  height: 52px;
+  min-height: 52px;
+}
+
 .chartHeader {
   display: flex;
   align-items: center;
@@ -191,11 +210,23 @@
   border: 1px solid rgba(59, 126, 255, 0.2);
 }
 
+.chartHeaderEnd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .chartLegend {
   display: flex;
   gap: 10px;
-  margin-left: auto;
   align-items: center;
+}
+
+.modelToggleChart {
+  margin-top: 0;
 }
 
 .legendActual, .legendProj, .legendCI {

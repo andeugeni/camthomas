@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { MOCK_PLAYERS, PlayerCard } from "@/data/mockPlayers";
-import { currentFantasyPts, shortTeam, shortPos } from "@/data/playerUtils";
+import { seasonFantasyPts, shortTeam, shortPos } from "@/data/playerUtils";
 import PlayerCardView from "@/components/PlayerCardView";
 import styles from "@/styles/page.module.css";
 import simData from "@/data/similarities.json";
@@ -21,9 +21,8 @@ try {
   RAW_PLAYERS = MOCK_PLAYERS;
 }
 
-// Sort descending by proj_y1 (best projected player first)
 const PLAYERS = [...RAW_PLAYERS].sort(
-  (a, b) => (b.proj_y1 ?? 0) - (a.proj_y1 ?? 0)
+  (a, b) => seasonFantasyPts(b) - seasonFantasyPts(a),
 );
 
 
@@ -39,7 +38,7 @@ function rankColor(rank: number, total: number) {
 
 export default function Home() {
   const [search,   setSearch]   = useState("");
-  const [selected, setSelected] = useState<PlayerCard>(PLAYERS[0]);
+  const [selected, setSelected] = useState<PlayerCard>(() => PLAYERS[0] ?? MOCK_PLAYERS[0]);
   const comps = (simData as Record<string, { comps: any[] }>)[selected.player_id]?.comps ?? [];
 
   const filtered = useMemo(() =>
@@ -59,7 +58,7 @@ export default function Home() {
       <aside className={styles.sidebar}>
         <div className={styles.sidebarHeader}>
           <span className={`${styles.logo} cond`}>CAMTHOMAS</span>
-          <span className={styles.logoSub}>2024–25 · Fantasy Projections</span>
+          <span className={styles.logoSub}>2026–27 · Fantasy Projections</span>
         </div>
 
         <input
@@ -72,7 +71,7 @@ export default function Home() {
         <div className={styles.playerList}>
           {filtered.map((p) => {
             const rank  = PLAYERS.findIndex(x => x.player_id === p.player_id) + 1;
-            const fpts  = currentFantasyPts(p);
+            const fpts  = seasonFantasyPts(p);
             return (
               <button
                 key={p.player_id}
@@ -104,7 +103,7 @@ export default function Home() {
           <span className={styles.footerNote}>
             {IS_MOCK
               ? "⚠ Mock data · run build_player_cards.py"
-              : `${PLAYERS.length} players · player_cards_2026.csv`}
+              : `${PLAYERS.length} players · snapshot 2027`}
           </span>
           <span className={styles.footerNote} style={{ marginTop: 2 }}>
             Data: Basketball Reference · SPS + CARMELO

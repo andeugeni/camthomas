@@ -5,37 +5,43 @@ import { PlayerCard } from "@/data/mockPlayers";
 import {
   currentFantasyPts, perGame, trueShooting, ftPct,
   fmtPct, fmtNum, pctColor, shortTeam, shortPos, normaliseActual,
+  fantasyChartYAxis, seasonFantasyPts, SNAPSHOT_YEAR,
 } from "@/data/playerUtils";
 import {
   AreaChart, Area, LineChart, Line,
   XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
 } from "recharts";
 import styles from "@/styles/PlayerCardView.module.css";
-
-// ── Model type ────────────────────────────────────────────────────────────────
+import { buildHorizonBands } from "@/data/projectionUncertainty";
 
 type ProjectionModel = "sps" | "camthomas";
 
 function getProj(player: PlayerCard, model: ProjectionModel, i: number): number {
+  let v: number | null | undefined;
   if (model === "camthomas") {
-    return (player[`carmelo_y${i}` as keyof PlayerCard] as number | null) ?? 0;
+    v = player[`carmelo_y${i}` as keyof PlayerCard] as number | null;
+    if (v == null || v <= 0) {
+      v = player[`proj_fpts_y${i}` as keyof PlayerCard] as number | null;
+    }
+  } else {
+    v = player[`proj_fpts_y${i}` as keyof PlayerCard] as number | null;
   }
-  return (player[`proj_fpts_y${i}` as keyof PlayerCard] as number) ?? 0;
+  return v != null && v > 0 ? v : 0;
 }
+
 
 // ── ModelToggle ───────────────────────────────────────────────────────────────
 
-// 1. Add player to the Type definition
 interface ModelToggleProps {
   model: ProjectionModel;
   onChange: (m: ProjectionModel) => void;
-  player: any; // Ideally, replace 'any' with your actual Player type
+  player: PlayerCard;
+  className?: string;
 }
 
-// 2. Destructure 'player' from the props
-function ModelToggle({ model, onChange, player }: ModelToggleProps) {
+function ModelToggle({ model, onChange, player, className }: ModelToggleProps) {
   return (
-    <div className={styles.modelToggle}>
+    <div className={`${styles.modelToggle} ${className ?? ""}`}>
       <button
         className={`${styles.modelBtn} ${model === "sps" ? styles.modelBtnActive : ""}`}
         onClick={() => onChange("sps")}
@@ -45,7 +51,6 @@ function ModelToggle({ model, onChange, player }: ModelToggleProps) {
       <button
         className={`${styles.modelBtn} ${model === "camthomas" ? styles.modelBtnActive : ""}`}
         onClick={() => onChange("camthomas")}
-        // 3. Now 'player' is defined and accessible here!
         disabled={!player?.carmelo_y1}
       >
         CAMTHOMAS
@@ -74,47 +79,74 @@ function StatBar({ label, value, rank }: {
 
 // ── ProjectionChart ───────────────────────────────────────────────────────────
 
-function ProjectionChart({ player, model }: { player: PlayerCard; model: ProjectionModel }) {
-  const BASE_YEAR = 2026;
-
-  const ACTUAL_YEARS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026] as const;
+function ProjectionChart({
+  player,
+  model,
+  onModelChange,
+}: {
+  player: PlayerCard;
+  model: ProjectionModel;
+  onModelChange: (m: ProjectionModel) => void;
+}) {
+  const hasCarmelo = player.carmelo_y1 != null;
+  const BASE_YEAR = 2027;
+  const ACTUAL_YEARS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027] as const;
 
   const actuals = ACTUAL_YEARS.map(yr => {
     const raw = player[`actual_fpts_${yr}` as keyof PlayerCard] as number | null;
-    const val = raw != null ? normaliseActual(raw, player.g) : (yr === BASE_YEAR ? 0 : null);
+    let val: number | null =
+      raw != null ? normaliseActual(raw, player.g) : null;
+    if (val == null && yr === BASE_YEAR && (player.season ?? BASE_YEAR) === BASE_YEAR) {
+      const live = currentFantasyPts(player);
+      val = live > 0 ? live : null;
+    }
     if (val === null) return null;
     return { year: String(yr), actual: val };
   }).filter((d): d is { year: string; actual: number } => d !== null);
 
-  const projData = [1, 2, 3, 4, 5].map(i => ({
-    year: String(BASE_YEAR + i),
-    proj: getProj(player, model, i),
-    lo:   player[`ci_lo_y${i}` as keyof PlayerCard] as number ?? 0,
-    hi:   player[`ci_hi_y${i}` as keyof PlayerCard] as number ?? 0,
-  }));
+  const projData = buildHorizonBands(
+    player,
+    model,
+    BASE_YEAR,
+    h => getProj(player, model, h),
+  );
 
-  const allYears = [
-    ...ACTUAL_YEARS.map(String),
-    ...projData.map(d => d.year),
-  ].filter((y, i, arr) => arr.indexOf(y) === i);
+  const yValues: number[] = [
+    ...actuals.map(d => d.actual),
+    ...(["sps", "camthomas"] as const).flatMap(m =>
+      buildHorizonBands(player, m, BASE_YEAR, h => getProj(player, m, h)).flatMap(b => [
+        b.proj,
+        b.lo,
+        b.hi,
+      ]),
+    ),
+  ];
+  const { domainMax: yMax, ticks: yTicks } = fantasyChartYAxis(yValues);
+
+  const futureYears = projData.map(d => d.year);
+  const allYears = [...ACTUAL_YEARS.map(String), ...futureYears].filter(
+    (y, i, arr) => arr.indexOf(y) === i,
+  );
 
   const actualMap = Object.fromEntries(actuals.map(d => [d.year, d.actual]));
 
+  const anchorYear = String(BASE_YEAR - 1);
+
   const combined = allYears.map(year => {
-    const isProj = Number(year) > BASE_YEAR;
-    const isBase = year === String(BASE_YEAR);
+    const y = Number(year);
     const actual = actualMap[year] ?? null;
-    const proj   = isProj ? (projData.find(d => d.year === year)?.proj ?? null) : isBase ? actual : null;
-    const lo     = isProj ? (projData.find(d => d.year === year)?.lo   ?? null) : isBase ? actual : null;
-    const hi     = isProj ? (projData.find(d => d.year === year)?.hi   ?? null) : isBase ? actual : null;
+    const row = y >= BASE_YEAR ? projData.find(d => d.year === year) : undefined;
+    let proj = row?.proj != null && row.proj > 0 ? row.proj : null;
+    // Continue dashed line from last actual into first forecast year
+    if (proj == null && year === anchorYear && actual != null) {
+      proj = actual;
+    }
+    const lo = row && row.sigma > 0 ? row.lo : null;
+    const hi = row && row.sigma > 0 ? row.hi : null;
     return { year, actual, proj, lo, hi };
   });
 
-  const allVals = [
-    ...actuals.map(d => d.actual),
-    ...projData.map(d => d.hi),
-  ].filter(v => v != null && v > 0) as number[];
-  const maxVal = Math.floor(allVals.length > 0 ? Math.max(...allVals) * 1.2 : 60);
+  const bandGradId = `ci-${player.player_id}-${model}`;
 
   const projColor = model === "camthomas" ? "#a855f7" : "#8884d8";
 
@@ -122,57 +154,106 @@ function ProjectionChart({ player, model }: { player: PlayerCard; model: Project
     <div className={styles.chartWrap}>
       <div className={styles.chartHeader}>
         <span className={`${styles.chartTitle} cond`}>Fantasy Pts Projection</span>
-        <div className={styles.chartLegend}>
-          <span className={styles.legendActual}>— Actual</span>
-          <span className={styles.legendProj} style={{ color: projColor }}>
-            - - {model === "camthomas" ? "CAMTHOMAS" : "SPS"}
-          </span>
-          <span className={styles.legendCI}>CI</span>
+        <div className={styles.chartHeaderEnd}>
+          {hasCarmelo && (
+            <ModelToggle
+              model={model}
+              onChange={onModelChange}
+              player={player}
+              className={styles.modelToggleChart}
+            />
+          )}
+          <div className={styles.chartLegend}>
+            <span className={styles.legendActual}>— Actual</span>
+            <span className={styles.legendProj} style={{ color: projColor }}>
+              - - {model === "camthomas" ? "CAMTHOMAS" : "SPS"}
+            </span>
+            <span className={styles.legendCI}>90% interval</span>
+          </div>
         </div>
       </div>
-      <ResponsiveContainer width="100%" height={200}>
-        <AreaChart data={combined} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-          <defs>
-            <linearGradient id="ciGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%"  stopColor={projColor} stopOpacity={0.25} />
-              <stop offset="95%" stopColor={projColor} stopOpacity={0.03} />
-            </linearGradient>
-          </defs>
-          <XAxis
-            dataKey="year"
-            tick={{ fill: "var(--text3)", fontSize: 10, fontFamily: "DM Mono" }}
-            axisLine={{ stroke: "var(--border)" }} tickLine={false}
-          />
-          <YAxis
-            domain={[0, maxVal]}
-            tick={{ fill: "var(--text3)", fontSize: 10, fontFamily: "DM Mono" }}
-            axisLine={false} tickLine={false}
-          />
-          <Tooltip
-            contentStyle={{
-              background: "var(--bg2)", border: "1px solid var(--border2)",
-              borderRadius: 6, fontSize: 11, fontFamily: "DM Mono",
-            }}
-            labelStyle={{ color: "var(--text2)" }}
-            itemStyle={{ color: "var(--text)" }}
-            formatter={(val: number) => val?.toFixed(1) ?? "—"}
-          />
-          <ReferenceLine x={String(BASE_YEAR)} stroke="var(--border2)" strokeDasharray="3 3" />
-          <Area type="monotone" dataKey="hi" stroke="none" fill="url(#ciGrad)" connectNulls isAnimationActive={false} />
-          <Area type="monotone" dataKey="lo" stroke="none" fill="url(#ciGrad)" connectNulls isAnimationActive={false} />
-          <Area
-            type="monotone" dataKey="actual"
-            stroke="#2563eb" strokeWidth={3} fill="transparent"
-            name="Actual" activeDot={{ r: 6 }} connectNulls
-          />
-          <Area
-            type="monotone" dataKey="proj"
-            stroke={projColor} strokeWidth={3} strokeDasharray="5 5"
-            fill="transparent" name={model === "camthomas" ? "CAMTHOMAS" : "SPS"}
-            connectNulls
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+      <div className={styles.chartPlot}>
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart
+            data={combined}
+            margin={{ top: 8, right: 8, bottom: 0, left: 4 }}
+          >
+            <defs>
+              <linearGradient id={bandGradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={projColor} stopOpacity={0.28} />
+                <stop offset="95%" stopColor={projColor} stopOpacity={0.04} />
+              </linearGradient>
+            </defs>
+            <XAxis
+              dataKey="year"
+              tick={{ fill: "#505a69", fontSize: 10, fontFamily: "DM Mono" }}
+              axisLine={{ stroke: "#1e2430" }}
+              tickLine={false}
+            />
+            <YAxis
+              domain={[0, yMax]}
+              ticks={yTicks}
+              allowDecimals={false}
+              tick={{ fill: "#505a69", fontSize: 10, fontFamily: "DM Mono" }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <Tooltip
+              contentStyle={{
+                background: "#111318", border: "1px solid #252d3a",
+                borderRadius: 6, fontSize: 11, fontFamily: "DM Mono",
+              }}
+              labelStyle={{ color: "#8a95a3" }}
+              itemStyle={{ color: "#e8ecf1" }}
+              formatter={(val: number | string) =>
+                typeof val === "number" && Number.isFinite(val) ? val.toFixed(1) : "—"
+              }
+            />
+            <ReferenceLine x={String(BASE_YEAR)} stroke="#252d3a" strokeDasharray="3 3" />
+            <Area
+              type="monotone"
+              dataKey="hi"
+              name="90% hi"
+              stroke="none"
+              fill={`url(#${bandGradId})`}
+              connectNulls
+              isAnimationActive={false}
+              legendType="none"
+            />
+            <Area
+              type="monotone"
+              dataKey="lo"
+              name="90% interval"
+              stroke="none"
+              fill={`url(#${bandGradId})`}
+              connectNulls
+              isAnimationActive={false}
+            />
+            <Area
+              type="monotone"
+              dataKey="actual"
+              stroke="#2563eb"
+              strokeWidth={3}
+              fill="transparent"
+              name="Actual"
+              activeDot={{ r: 6 }}
+              connectNulls
+              isAnimationActive={false}
+            />
+            <Area
+              type="monotone"
+              dataKey="proj"
+              stroke={projColor}
+              strokeWidth={3}
+              strokeDasharray="5 5"
+              fill="transparent"
+              name={model === "camthomas" ? "CAMTHOMAS" : "SPS"}
+              connectNulls={false}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }
@@ -186,27 +267,29 @@ function CompSparkline({ trajectory }: { trajectory: (number | null)[] }) {
   const maxV = vals.length > 0 ? Math.max(...vals) : 30;
 
   return (
-    <ResponsiveContainer width="100%" height={52}>
-      <LineChart data={data} margin={{ top: 4, right: 2, bottom: 0, left: 2 }}>
-        <ReferenceLine x="0" stroke="var(--border2)" strokeDasharray="2 2" />
-        <Line
-          type="monotone" dataKey="v"
-          stroke="var(--proj)" strokeWidth={1.5}
-          dot={false} connectNulls isAnimationActive={false}
-        />
-        <YAxis domain={[0, Math.ceil(maxV * 1.15)]} hide />
-        <XAxis dataKey="x" hide />
-        <Tooltip
-          contentStyle={{
-            background: "var(--bg2)", border: "1px solid var(--border2)",
-            borderRadius: 4, fontSize: 10, fontFamily: "DM Mono", padding: "2px 6px",
-          }}
-          labelStyle={{ color: "var(--text3)", fontSize: 9 }}
-          itemStyle={{ color: "var(--text)" }}
-          formatter={(val: number) => [val?.toFixed(1) ?? "—", "fpts/g"]}
-        />
-      </LineChart>
-    </ResponsiveContainer>
+    <div className={styles.sparkPlot}>
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={data} margin={{ top: 4, right: 2, bottom: 0, left: 2 }}>
+          <ReferenceLine x="0" stroke="#252d3a" strokeDasharray="2 2" />
+          <Line
+            type="monotone" dataKey="v"
+            stroke="#a78bfa" strokeWidth={1.5}
+            dot={false} connectNulls isAnimationActive={false}
+          />
+          <YAxis domain={[0, Math.ceil(maxV * 1.15)]} hide />
+          <XAxis dataKey="x" hide />
+          <Tooltip
+            contentStyle={{
+              background: "#111318", border: "1px solid #252d3a",
+              borderRadius: 4, fontSize: 10, fontFamily: "DM Mono", padding: "2px 6px",
+            }}
+            labelStyle={{ color: "#505a69", fontSize: 9 }}
+            itemStyle={{ color: "#e8ecf1" }}
+            formatter={(val: number) => [val?.toFixed(1) ?? "—", "fpts/g"]}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 
@@ -262,14 +345,19 @@ function CompsSection({ comps }: { comps: PlayerComp[] }) {
 // ── FiveYearTable ─────────────────────────────────────────────────────────────
 
 function FiveYearTable({ player, model }: { player: PlayerCard; model: ProjectionModel }) {
-  const baseYear = 2026;
-
-  const rows = [1, 2, 3, 4, 5].map(i => ({
-    season: `${baseYear + i - 1}–${String(baseYear + i).slice(2)}`,
-    age:    player.age + (baseYear - (player.season ?? 2026)) + i,
-    proj:   getProj(player, model, i),
-    lo:     player[`ci_lo_y${i}` as keyof PlayerCard] as number ?? 0,
-    hi:     player[`ci_hi_y${i}` as keyof PlayerCard] as number ?? 0,
+  const baseYear = 2027;
+  const rows = buildHorizonBands(
+    player,
+    model,
+    baseYear,
+    h => getProj(player, model, h),
+  ).map(b => ({
+    season: `${baseYear + b.horizon - 1}–${String(baseYear + b.horizon).slice(2)}`,
+    age: b.age,
+    proj: b.proj,
+    lo: b.lo,
+    hi: b.hi,
+    sigma: b.sigma,
   }));
 
   const maxVal = Math.max(...rows.map(r => r.proj), 1);
@@ -289,7 +377,9 @@ function FiveYearTable({ player, model }: { player: PlayerCard; model: Projectio
               {r.proj > 0 ? r.proj.toFixed(1) : "—"}
             </td>
             <td className="mono" style={{ color: "var(--text3)", fontSize: "0.72rem" }}>
-              {r.lo > 0 ? `${r.lo.toFixed(0)}–${r.hi.toFixed(0)}` : "—"}
+              {r.sigma > 0 && Number.isFinite(r.lo)
+                ? `${r.lo.toFixed(1)}–${r.hi.toFixed(1)}`
+                : "—"}
             </td>
             <td>
               <div className={styles.miniBar}>
@@ -319,10 +409,9 @@ export default function PlayerCardView({ player, comps }: {
 }) {
   const [model, setModel] = useState<ProjectionModel>("sps");
 
-  const hasCarmelo = player.carmelo_y1 != null;
-
   const pg     = perGame(player);
-  const fpts   = currentFantasyPts(player);
+  const fpts   = seasonFantasyPts(player);
+  const spsY1  = getProj(player, "sps", 1);
   const ts     = trueShooting(player);
   const ftPct_ = ftPct(player);
   const pts_pg = pg.pts;
@@ -352,25 +441,16 @@ export default function PlayerCardView({ player, comps }: {
         </div>
         <div className={styles.headerRight}>
           <div className={styles.bigStat}>
-            <span className={`${styles.bigStatVal} mono`}>{fpts.toFixed(1)}</span>
-            <span className={styles.bigStatLabel}>fpts / game</span>
+            <span className={`${styles.bigStatVal} mono`}>
+              {Number.isFinite(fpts) ? fpts.toFixed(1) : "—"}
+            </span>
+            <span className={styles.bigStatLabel}>{SNAPSHOT_YEAR} season · fpts/g</span>
+            {spsY1 > 0 && (
+              <span className={`${styles.bigStatSub} mono`}>
+                SPS y1 proj {spsY1.toFixed(1)}
+              </span>
+            )}
           </div>
-          {hasCarmelo && (
-            <div className={styles.modelToggle}>
-              <button
-                className={`${styles.modelBtn} ${model === "sps" ? styles.modelBtnActive : ""}`}
-                onClick={() => setModel("sps")}
-              >
-                SPS
-              </button>
-              <button
-                className={`${styles.modelBtn} ${model === "camthomas" ? styles.modelBtnActive : ""}`}
-                onClick={() => setModel("camthomas")}
-              >
-                CAMTHOMAS
-              </button>
-            </div>
-          )}
         </div>
       </div>
 
@@ -425,7 +505,7 @@ export default function PlayerCardView({ player, comps }: {
         {/* ── Right col ────────────────────────────────── */}
         <div className={styles.rightCol}>
 
-          <ProjectionChart player={player} model={model} />
+          <ProjectionChart player={player} model={model} onModelChange={setModel} />
 
           <section className={styles.section}>
             <h3 className={`${styles.sectionTitle} cond`}>This Season · Per Game</h3>
