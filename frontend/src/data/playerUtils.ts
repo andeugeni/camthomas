@@ -75,9 +75,16 @@ export function fmtHeight(inches: number | null | undefined): string {
 
 export function fmtPct(v: number | null | undefined, decimals = 1): string {
   if (v == null || isNaN(v)) return "—";
-  // values stored as 0–1 in CSV
+  // Fractions (TS%, shot frequencies, FT%) are stored on 0–1.
+  // Counting-style rates above 1 are already percentage points.
   const scaled = Math.abs(v) <= 1 ? v * 100 : v;
   return `${scaled.toFixed(decimals)}%`;
+}
+
+/** BLK% and STL% are percentage points even when the value is 1 or below. */
+export function fmtPctPoints(v: number | null | undefined, decimals = 1): string {
+  if (v == null || isNaN(v)) return "—";
+  return `${v.toFixed(decimals)}%`;
 }
 
 export function fmtNum(v: number | null | undefined, decimals = 1): string {
