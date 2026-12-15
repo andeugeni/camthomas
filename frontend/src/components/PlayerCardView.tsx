@@ -4,7 +4,7 @@ import { useState, useEffect, type ReactNode } from "react";
 import { PlayerCard } from "@/data/mockPlayers";
 import {
   currentFantasyPts, perGame, trueShooting, ftPct,
-  fmtPct, fmtNum, pctColor, shortTeam, shortPos, normaliseActual,
+  fmtPct, fmtPctPoints, fmtNum, pctColor, shortTeam, shortPos, normaliseActual,
   fantasyChartYAxis, seasonFantasyPts, SNAPSHOT_YEAR,
 } from "@/data/playerUtils";
 import {
@@ -22,7 +22,7 @@ const VIEW_TABS: { id: CardView; label: string; blurb: string }[] = [
   { id: "outlook", label: "Outlook", blurb: "Five-year projection table" },
   { id: "box", label: "Box score", blurb: "This season counting stats" },
   { id: "percentiles", label: "Profile", blurb: "Percentile ranks vs league" },
-  { id: "comps", label: "Comps", blurb: "Historical comparables" },
+  { id: "comps", label: "Comps", blurb: "Closest ten seasons, for reading style" },
 ];
 
 function defaultProjectionModel(player: PlayerCard): ProjectionModel {
@@ -294,6 +294,10 @@ function CompsSection({ comps }: { comps: PlayerComp[] }) {
           {limit >= 10 ? "Show 5" : "Show 10"}
         </button>
       </div>
+      <p className={styles.panelIntro}>
+        Closest historical seasons, for reference. CAMTHOMAS weights every comp at similarity 45
+        or above on a separate global scale.
+      </p>
       <div className={styles.compList}>
         {visible.map(comp => (
           <div key={`${comp.player_id}-${comp.comp_year}`} className={styles.compCard}>
@@ -407,12 +411,12 @@ function StatsColumn({ player }: { player: PlayerCard }) {
     </InkPanel>
     <InkPanel title="Playmaking" alt>
       <StatBar label="Assist %" value={fmtPct(player.ast_pct)} rank={player.ast_pct_rank ?? 50} />
-      <StatBar label="Turnover %" value={fmtPct(player.tov_pct)} rank={100 - (player.tov_pct_rank ?? 50)} />
+      <StatBar label="Turnover %" value={fmtPct(player.tov_pct)} rank={player.tov_pct_rank ?? 50} />
     </InkPanel>
     <InkPanel title="Defense">
       <StatBar label="Rebound %" value={fmtPct(player.trb_pct)} rank={player.trb_pct_rank ?? 50} />
-      <StatBar label="Block %" value={fmtPct(player.blk_pct)} rank={player.blk_pct_rank ?? 50} />
-      <StatBar label="Steal %" value={fmtPct(player.stl_pct)} rank={player.stl_pct_rank ?? 50} />
+      <StatBar label="Block %" value={fmtPctPoints(player.blk_pct)} rank={player.blk_pct_rank ?? 50} />
+      <StatBar label="Steal %" value={fmtPctPoints(player.stl_pct)} rank={player.stl_pct_rank ?? 50} />
     </InkPanel>
   </>
   );
