@@ -5,17 +5,18 @@ import { PlayerCard } from "@/data/mockPlayers";
 import {
   currentFantasyPts, perGame, trueShooting, ftPct,
   fmtPct, fmtPctPoints, fmtNum, pctColor, shortTeam, shortPos, normaliseActual,
-  fantasyChartYAxis, seasonFantasyPts, SNAPSHOT_YEAR,
+  fantasyChartYAxis, productYear, seasonFantasyPts, SNAPSHOT_YEAR,
 } from "@/data/playerUtils";
 import {
   LineChart, Line,
   XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
 } from "recharts";
 import styles from "@/styles/PlayerCardView.module.css";
-import { buildHorizonBands } from "@/data/projectionUncertainty";
+import { buildHorizonBands, type UncertaintyModel } from "@/data/projectionUncertainty";
+import { minutesAdjusted, minutesFpts } from "@/data/minutesAdjusted";
 import { teamAccent } from "@/data/teamColors";
 
-type ProjectionModel = "sps" | "camthomas";
+type ProjectionModel = "me" | "camthomas" | "sps";
 type CardView = "outlook" | "box" | "percentiles" | "comps";
 
 /** Season ending in `endYear` (2027 → "2026–27"). */
@@ -24,19 +25,28 @@ function nbaSeason(endYear: number): string {
 }
 
 const VIEW_TABS: { id: CardView; label: string; blurb: string }[] = [
-  { id: "outlook", label: "Outlook", blurb: "Five-year projection table" },
+  { id: "outlook", label: "Outlook", blurb: "Years 0–4. Year 0 is the 2026–27 season." },
   { id: "box", label: "Box score", blurb: "This season counting stats" },
   { id: "percentiles", label: "Profile", blurb: "Percentile ranks vs league" },
   { id: "comps", label: "Comps", blurb: "Closest ten seasons, for reading style" },
 ];
 
 function defaultProjectionModel(player: PlayerCard): ProjectionModel {
+  if (minutesAdjusted(player.player_id)) return "me";
   return player.carmelo_y1 != null ? "camthomas" : "sps";
 }
 
+function bandModel(model: ProjectionModel): UncertaintyModel {
+  return model === "sps" ? "sps" : "camthomas";
+}
+
 function getProj(player: PlayerCard, model: ProjectionModel, i: number): number {
+  if (model === "me") {
+    const adjusted = minutesFpts(player.player_id, i);
+    if (adjusted != null) return adjusted;
+  }
   let v: number | null | undefined;
-  if (model === "camthomas") {
+  if (model === "me" || model === "camthomas") {
     v = player[`carmelo_y${i}` as keyof PlayerCard] as number | null;
     if (v == null || v <= 0) {
       v = player[`proj_fpts_y${i}` as keyof PlayerCard] as number | null;
@@ -47,6 +57,18 @@ function getProj(player: PlayerCard, model: ProjectionModel, i: number): number 
   return v != null && v > 0 ? v : 0;
 }
 
+function modelLabel(model: ProjectionModel): string {
+  if (model === "me") return "ME-CAMTHOMAS";
+  if (model === "camthomas") return "CAMTHOMAS";
+  return "SPS";
+}
+
+function modelColor(model: ProjectionModel): string {
+  if (model === "me") return "var(--proj-me)";
+  if (model === "camthomas") return "#c084fc";
+  return "#9aa3b0";
+}
+
 function ModelToggle({ model, onChange, player, className }: {
   model: ProjectionModel;
   onChange: (m: ProjectionModel) => void;
@@ -55,6 +77,14 @@ function ModelToggle({ model, onChange, player, className }: {
 }) {
   return (
     <div className={`${styles.modelToggle} ${className ?? ""}`} role="group" aria-label="Projection model">
+      <button
+        type="button"
+        className={`${styles.modelBtn} ${model === "me" ? styles.modelBtnActiveMe : ""}`}
+        onClick={() => onChange("me")}
+        disabled={!minutesAdjusted(player.player_id)}
+      >
+        ME-CAMTHOMAS
+      </button>
       <button
         type="button"
         className={`${styles.modelBtn} ${model === "camthomas" ? styles.modelBtnActive : ""}`}
@@ -108,12 +138,12 @@ function ProjectionChart({
     return { year: String(yr), actual: val };
   }).filter((d): d is { year: string; actual: number } => d !== null);
 
-  const projData = buildHorizonBands(player, model, SNAPSHOT_YEAR, h => getProj(player, model, h));
+  const projData = buildHorizonBands(player, bandModel(model), SNAPSHOT_YEAR, h => getProj(player, model, h));
 
   const yValues: number[] = [
     ...actuals.map(d => d.actual),
-    ...(["sps", "camthomas"] as const).flatMap(m =>
-      buildHorizonBands(player, m, SNAPSHOT_YEAR, h => getProj(player, m, h)).flatMap(b => [
+    ...(["me", "sps", "camthomas"] as const).flatMap(m =>
+      buildHorizonBands(player, bandModel(m), SNAPSHOT_YEAR, h => getProj(player, m, h)).flatMap(b => [
         b.proj, b.lo, b.hi,
       ]),
     ),
@@ -141,7 +171,7 @@ function ProjectionChart({
   const hasPlotData =
     actuals.length > 0 || combined.some(d => d.proj != null && d.proj > 0);
 
-  const projStroke = model === "camthomas" ? "#c084fc" : "#9aa3b0";
+  const projStroke = modelColor(model);
 
   const ciTicks = combined.filter(
     d => Number(d.year) >= SNAPSHOT_YEAR && d.lo != null && d.hi != null && d.lo < d.hi,
@@ -153,7 +183,7 @@ function ProjectionChart({
         <div className={styles.chartTitleBlock}>
           <span className={styles.chartTitle}>Fantasy points · career arc</span>
           <span className={styles.chartHint}>
-            Full-season projection of {nbaSeason(SNAPSHOT_YEAR)} made from seasons through {nbaSeason(SNAPSHOT_YEAR - 1)}. Solid line is this season’s pace. Vertical ticks = 90% backtest RMSE
+            Year 0 is the full-season projection of {nbaSeason(SNAPSHOT_YEAR)}, made from seasons through {nbaSeason(SNAPSHOT_YEAR - 1)}. Solid line is this season’s pace. Vertical ticks = 90% backtest RMSE
           </span>
         </div>
       </div>
@@ -195,7 +225,7 @@ function ProjectionChart({
                 stroke="#323c50"
                 strokeDasharray="4 4"
                 label={{
-                  value: String(SNAPSHOT_YEAR),
+                  value: `Y0 · ${SNAPSHOT_YEAR}`,
                   position: "top",
                   fill: "#5c677a",
                   fontSize: 11,
@@ -329,7 +359,8 @@ function CompsSection({ comps }: { comps: PlayerComp[] }) {
 }
 
 function FiveYearTable({ player, model }: { player: PlayerCard; model: ProjectionModel }) {
-  const rows = buildHorizonBands(player, model, SNAPSHOT_YEAR, h => getProj(player, model, h)).map((b, i) => ({
+  const rows = buildHorizonBands(player, bandModel(model), SNAPSHOT_YEAR, h => getProj(player, model, h)).map((b, i) => ({
+    productYear: productYear(b.horizon),
     season: nbaSeason(Number(b.year)),
     age: b.age,
     proj: b.proj,
@@ -339,13 +370,14 @@ function FiveYearTable({ player, model }: { player: PlayerCard; model: Projectio
     highlight: i === 0,
   }));
 
-  const projColor = model === "camthomas" ? "var(--proj-cam)" : "var(--proj)";
+  const projColor = model === "me" ? "var(--proj-me)" : model === "camthomas" ? "var(--proj-cam)" : "var(--proj)";
 
   return (
     <div className={styles.tableScroll}>
       <table className={styles.fiveYearTable}>
         <thead>
           <tr>
+            <th>Year</th>
             <th>Season</th>
             <th>Age</th>
             <th>Proj</th>
@@ -355,10 +387,11 @@ function FiveYearTable({ player, model }: { player: PlayerCard; model: Projectio
         <tbody>
           {rows.map(r => (
             <tr key={r.season} className={r.highlight ? styles.rowHighlight : undefined}>
+              <td className="mono">{r.productYear}</td>
               <td className="mono">{r.season}</td>
               <td className="mono">{r.age}</td>
               <td className="mono" style={{ color: projColor, fontWeight: 500 }}>
-                {r.proj > 0 ? r.proj.toFixed(1) : "—"}
+                {r.proj > 0 ? r.proj.toFixed(1) : model === "me" ? "0.0" : "—"}
               </td>
               <td className="mono" style={{ color: "var(--text3)", fontSize: "0.72rem" }}>
                 {r.sigma > 0 && Number.isFinite(r.lo) ? `${r.lo.toFixed(1)}–${r.hi.toFixed(1)}` : "—"}
@@ -432,6 +465,7 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
   const fpts = seasonFantasyPts(player);
   const spsY1 = getProj(player, "sps", 1);
   const camY1 = getProj(player, "camthomas", 1);
+  const meY0 = getProj(player, "me", 1);
   const h = player.height_in ?? 0;
   const hasComps = Boolean(comps?.length);
   const hasCarmelo = player.carmelo_y1 != null;
@@ -483,8 +517,9 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
             <span className={styles.bigStatLabel}>{SNAPSHOT_YEAR} season · fpts/g</span>
             {spsY1 > 0 && (
               <span className={`${styles.bigStatSub} mono`}>
-                SPS y1 · {spsY1.toFixed(1)}
-                {camY1 > 0 ? ` · CAM y1 · ${camY1.toFixed(1)}` : ""}
+                {minutesAdjusted(player.player_id) ? `ME y0 · ${meY0.toFixed(1)} · ` : ""}
+                SPS y0 · {spsY1.toFixed(1)}
+                {camY1 > 0 ? ` · CAM y0 · ${camY1.toFixed(1)}` : ""}
               </span>
             )}
           </div>
@@ -505,7 +540,7 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
             </span>
             <span className={styles.swatch}>
               <span className={`${styles.swatchLine} ${styles.swatchLineProj}`} style={{ borderColor: projColor }} />
-              {model === "camthomas" ? "CAMTHOMAS" : "SPS"}
+              {modelLabel(model)}
             </span>
             <span className={styles.swatch}>
               <span className={styles.swatchTick} /> 90% tick
@@ -547,8 +582,15 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
           <div id="panel-outlook" role="tabpanel" className={styles.viewPanel}>
             <section className={styles.section}>
               <h3 className={styles.inkBarStandalone}>
-                5-year outlook
-                {model === "camthomas" && <span className={styles.modelBadge}>CAMTHOMAS</span>}
+                Years 0–4
+                {model !== "sps" && (
+                  <span
+                    className={styles.modelBadge}
+                    style={model === "me" ? { color: "var(--proj-me)" } : undefined}
+                  >
+                    {modelLabel(model)}
+                  </span>
+                )}
               </h3>
               <FiveYearTable player={player} model={model} />
             </section>

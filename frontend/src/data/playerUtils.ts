@@ -37,6 +37,14 @@ export function perGame(p: PlayerCard) {
 /** Matches pipeline snapshot (see export_frontend --base-year). */
 export const SNAPSHOT_YEAR = 2027;
 
+/**
+ * Product year 0 is the 2026–27 card season (SNAPSHOT_YEAR).
+ * Stored projection columns stay y1–y5; product year k is column y{k+1}.
+ */
+export function productYear(fileHorizon: number): number {
+  return fileHorizon - 1;
+}
+
 // ── Current-season fantasy pts/g from raw totals ──────────────────────────────
 
 export function currentFantasyPts(p: PlayerCard): number {
