@@ -25,7 +25,7 @@ FETCH_DELAY   ?= 4.0
 
 export PYTHONPATH := $(ROOT)
 
-.PHONY: setup fetch projections similarities carmelo player-cards process publish data historical eval-backtest eval-compare eval-search
+.PHONY: setup fetch projections similarities carmelo player-cards process publish data historical eval-backtest eval-compare eval-search minutes-engine
 
 eval-backtest: setup
 	$(PYTHON) -m src.models.eval backtest --config config/projection_v1.json
@@ -86,3 +86,7 @@ data: fetch process
 
 # Full backend refresh + frontend JSON export
 all: data publish
+
+# Separate full-health minutes engine. Does not run SPS or CARMELO.
+minutes-engine: setup
+	$(PYTHON) -m src.minutes_engine --season $(BASE_YEAR)

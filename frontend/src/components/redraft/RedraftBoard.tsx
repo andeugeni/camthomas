@@ -12,6 +12,7 @@ import type {
 } from "@/lib/redraftProjections";
 import styles from "@/styles/redraftProjections.module.css";
 import RedraftMethodology from "@/components/redraft/RedraftMethodology";
+import MinutesSearchNote from "@/components/redraft/MinutesSearchNote";
 import { teamAccent } from "@/data/teamColors";
 
 const ModelComparisonModal = dynamic(() => import("@/components/ModelComparisonModal"), {
@@ -41,11 +42,12 @@ export default function RedraftBoard() {
   const [data, setData] = useState<RedraftBoardResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [model, setModel] = useState<RedraftModel>("carmelo");
+  const [model, setModel] = useState<RedraftModel>("me");
   const [posTab, setPosTab] = useState<PosTab>("Overall");
   const [statView, setStatView] = useState<StatView>("actual");
   const [search, setSearch] = useState("");
   const [methodologyOpen, setMethodologyOpen] = useState(false);
+  const [minutesNoteOpen, setMinutesNoteOpen] = useState(false);
   const [modelEvalOpen, setModelEvalOpen] = useState(false);
 
   const fetchBoard = useCallback(async (m: RedraftModel) => {
@@ -93,15 +95,16 @@ export default function RedraftBoard() {
   const displayStats = (row: RedraftBoardPlayer): PlayerStatLine =>
     statView === "actual" ? row.actual : row.projected;
 
-  const camProjected = statView === "projected" && model === "carmelo";
-  const fptsSource = statView === "actual" ? "DK total" : camProjected ? "CAM" : "SPS · DK";
+  const camProjected = statView === "projected" && model !== "sps";
+  const fptsSource =
+    statView === "actual" ? "DK total" : model === "me" ? "ME" : model === "carmelo" ? "CAM" : "SPS · DK";
   const countSource = statView === "actual" ? "Season" : "SPS";
   const statLegend =
     statView === "actual"
       ? "Fpts is the DraftKings total for this season. Pts, Reb, Ast, Stl, and Blk are season averages and leave out threes, free throws, and turnovers, so the row does not add up to Fpts."
       : camProjected
-        ? "Fpts is the CAMTHOMAS fantasy-point total. Pts, Reb, Ast, Stl, and Blk stay SPS and leave out threes, free throws, and turnovers, so the row does not add up to Fpts."
-        : "Fpts is the full SPS DraftKings total. Pts, Reb, Ast, Stl, and Blk are SPS rates and leave out threes, free throws, and turnovers, so the row does not add up to Fpts.";
+        ? "Fpts is the year-0 total for 2026–27 from the selected model. Pts, Reb, Ast, Stl, and Blk stay SPS and leave out threes, free throws, and turnovers, so the row does not add up to Fpts."
+        : "Fpts is the SPS year-0 DraftKings total for 2026–27. Pts, Reb, Ast, Stl, and Blk are SPS rates and leave out threes, free throws, and turnovers, so the row does not add up to Fpts.";
 
   return (
     <div className={styles.fpPage}>
@@ -160,6 +163,13 @@ export default function RedraftBoard() {
             <div className={styles.segment} role="group" aria-label="Projection model">
               <button
                 type="button"
+                className={model === "me" ? styles.segmentOnMe : styles.segmentOff}
+                onClick={() => setModel("me")}
+              >
+                ME-CAMTHOMAS
+              </button>
+              <button
+                type="button"
                 className={
                   model === "carmelo" ? styles.segmentOnCam : styles.segmentOff
                 }
@@ -212,12 +222,12 @@ export default function RedraftBoard() {
                   className={styles.colNum}
                   title={
                     camProjected
-                      ? "CAMTHOMAS fantasy points per game. This total is adjusted; the counting columns are not."
+                      ? "Year-0 fantasy points per game for the selected model. This total is adjusted; the counting columns are not."
                       : "DraftKings fantasy points per game, including threes, free throws, and turnovers."
                   }
                 >
                   <span className={styles.colHeadLabel}>Fpts</span>
-                  <span className={`${styles.colHeadSource} ${camProjected ? styles.colHeadSourceCam : ""}`}>
+                  <span className={`${styles.colHeadSource} ${model === "me" ? styles.colHeadSourceMe : camProjected ? styles.colHeadSourceCam : ""}`}>
                     {fptsSource}
                   </span>
                 </th>
@@ -235,7 +245,7 @@ export default function RedraftBoard() {
                     className={`${styles.colNum} ${i === 0 ? styles.countStart : ""}`}
                     title={
                       statView === "projected"
-                        ? `${hint}. SPS y₁. CAMTHOMAS adjusts the Fpts total only.`
+                        ? `${hint}. SPS year 0 (2026–27). CAMTHOMAS adjusts the Fpts total only.`
                         : `${hint}. Season average. Fpts also includes threes, free throws, and turnovers.`
                     }
                   >
@@ -341,10 +351,19 @@ export default function RedraftBoard() {
           >
             {methodologyOpen ? "Hide methodology" : "Methodology"}
           </button>
+          <button
+            type="button"
+            className={siteBtn.btn}
+            onClick={() => setMinutesNoteOpen(o => !o)}
+            aria-expanded={minutesNoteOpen}
+          >
+            {minutesNoteOpen ? "Hide minutes search" : "Minutes search"}
+          </button>
         </div>
         {methodologyOpen && (
           <RedraftMethodology data={data} model={model} statView={statView} />
         )}
+        {minutesNoteOpen && <MinutesSearchNote />}
       </footer>
 
       {modelEvalOpen && <ModelComparisonModal onClose={() => setModelEvalOpen(false)} />}

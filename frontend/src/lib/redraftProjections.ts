@@ -7,6 +7,7 @@ import {
   SNAPSHOT_YEAR,
 } from "@/data/playerUtils";
 import historyData from "@/data/redraft_board_history.json";
+import { minutesFpts } from "@/data/minutesAdjusted";
 
 /** Prior completed season — market-proxy rank until ADP is wired. */
 export const MARKET_SEASON = 2026;
@@ -16,7 +17,7 @@ export const ACTUAL_SEASON = SNAPSHOT_YEAR;
 
 const MIN_GAMES = 20;
 
-export type RedraftModel = "carmelo" | "sps";
+export type RedraftModel = "me" | "carmelo" | "sps";
 
 export interface PlayerStatLine {
   fpts: number;
@@ -106,7 +107,11 @@ function eligible(p: PlayerCard): boolean {
 }
 
 function projY1(p: PlayerCard, model: RedraftModel): number {
-  if (model === "carmelo" && p.carmelo_y1 != null && p.carmelo_y1 > 0) {
+  if (model === "me") {
+    const adjusted = minutesFpts(p.player_id, 1);
+    if (adjusted != null) return adjusted;
+  }
+  if ((model === "me" || model === "carmelo") && p.carmelo_y1 != null && p.carmelo_y1 > 0) {
     return p.carmelo_y1;
   }
   return p.proj_y1 ?? 0;
@@ -267,7 +272,12 @@ export function buildRedraftBoard(
 
   players.sort((a, b) => a.proj_rank - b.proj_rank);
 
-  const modelLabel = model === "carmelo" ? "CAMTHOMAS (CARMELO y1)" : "SPS (proj y1)";
+  const modelLabel =
+    model === "me"
+      ? "ME-CAMTHOMAS (year 0)"
+      : model === "carmelo"
+        ? "CAMTHOMAS (year 0)"
+        : "SPS (year 0)";
 
   return {
     as_of: mondayAsOf(asOf),
@@ -287,5 +297,7 @@ export function buildRedraftBoard(
 }
 
 export function parseRedraftModel(value: string | null): RedraftModel {
-  return value === "sps" ? "sps" : "carmelo";
+  if (value === "sps") return "sps";
+  if (value === "carmelo") return "carmelo";
+  return "me";
 }

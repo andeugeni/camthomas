@@ -509,6 +509,12 @@
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
+.modelBtnActiveMe {
+  background: var(--border2);
+  color: var(--proj-me);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
 .modelToggleChart { margin: 0; }
 
 @media (max-width: 640px) {
@@ -597,7 +603,7 @@
   color: var(--text2);
 }
 
-.fiveYearTable td:nth-child(n+2) { text-align: right; }
+.fiveYearTable td:nth-child(n+3) { text-align: right; }
 
 .fiveYearTable tr:last-child td { border-bottom: none; }
 

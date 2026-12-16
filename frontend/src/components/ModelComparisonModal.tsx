@@ -80,7 +80,7 @@ export default function ModelComparisonModal({ onClose }: { onClose: () => void 
             <p className={modalStyles.lead}>{data.summary}</p>
             <p className={modalStyles.muted}>
               Eligible pool: {data.eligible_count} players (≥20 games). Outcome = DK fpts/g in{" "}
-              {data.actual_season_label} snapshot; projections = year-one model outputs ranked
+              {data.actual_season_label} snapshot; projections = year-0 model outputs ranked
               against that same pool.
             </p>
 
