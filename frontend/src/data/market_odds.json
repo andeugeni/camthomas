@@ -1,0 +1,596 @@
+{
+  "asOf": "2026-12-25T03:42:05.95348Z",
+  "kalshiAsOf": "2026-12-25T03:36:08.479786Z",
+  "polymarketAsOf": "2026-12-25T03:42:05.95348Z",
+  "draftkings": null,
+  "games": {
+    "2026-12-25|MIA|BOS": {
+      "kalshi": {
+        "MIA": {
+          "bid": 0.32,
+          "ask": 0.33,
+          "price": 0.325
+        },
+        "BOS": {
+          "bid": 0.67,
+          "ask": 0.68,
+          "price": 0.675
+        }
+      },
+      "polymarket": {
+        "MIA": 0.325,
+        "BOS": 0.675
+      }
+    },
+    "2026-12-25|DEN|GSW": {
+      "kalshi": {
+        "GSW": {
+          "bid": 0.37,
+          "ask": 0.38,
+          "price": 0.3713
+        },
+        "DEN": {
+          "bid": 0.63,
+          "ask": 0.64,
+          "price": 0.6287
+        }
+      },
+      "polymarket": {
+        "DEN": 0.625,
+        "GSW": 0.375
+      }
+    },
+    "2026-12-25|PHI|LAL": {
+      "kalshi": {
+        "PHI": {
+          "bid": 0.5,
+          "ask": 0.51,
+          "price": 0.5
+        },
+        "LAL": {
+          "bid": 0.5,
+          "ask": 0.51,
+          "price": 0.5
+        }
+      },
+      "polymarket": {
+        "PHI": 0.505,
+        "LAL": 0.495
+      }
+    },
+    "2026-12-25|OKC|MIN": {
+      "kalshi": {
+        "OKC": {
+          "bid": 0.35,
+          "ask": 0.36,
+          "price": 0.355
+        },
+        "MIN": {
+          "bid": 0.64,
+          "ask": 0.65,
+          "price": 0.645
+        }
+      },
+      "polymarket": {
+        "OKC": 0.355,
+        "MIN": 0.645
+      }
+    },
+    "2026-12-25|SAS|NYK": {
+      "kalshi": {
+        "SAS": {
+          "bid": 0.65,
+          "ask": 0.66,
+          "price": 0.6485
+        },
+        "NYK": {
+          "bid": 0.35,
+          "ask": 0.36,
+          "price": 0.3515
+        }
+      },
+      "polymarket": {
+        "SAS": 0.645,
+        "NYK": 0.355
+      }
+    },
+    "2026-12-26|CHA|ATL": {
+      "kalshi": {
+        "CHA": {
+          "bid": 0.33,
+          "ask": 0.35,
+          "price": 0.34
+        },
+        "ATL": {
+          "bid": 0.65,
+          "ask": 0.67,
+          "price": 0.66
+        }
+      },
+      "polymarket": {
+        "CHA": 0.34,
+        "ATL": 0.66
+      }
+    },
+    "2026-12-26|NOP|BKN": {
+      "kalshi": {
+        "NOP": {
+          "bid": 0.41,
+          "ask": 0.43,
+          "price": 0.4179
+        },
+        "BKN": {
+          "bid": 0.58,
+          "ask": 0.59,
+          "price": 0.5821
+        }
+      },
+      "polymarket": {
+        "NOP": 0.425,
+        "BKN": 0.575
+      }
+    },
+    "2026-12-26|DET|CHI": {
+      "kalshi": {
+        "DET": {
+          "bid": 0.57,
+          "ask": 0.59,
+          "price": 0.5714
+        },
+        "CHI": {
+          "bid": 0.43,
+          "ask": 0.44,
+          "price": 0.4286
+        }
+      },
+      "polymarket": {
+        "DET": 0.585,
+        "CHI": 0.415
+      }
+    },
+    "2026-12-26|PHX|DAL": {
+      "kalshi": {
+        "PHX": {
+          "bid": 0.35,
+          "ask": 0.37,
+          "price": 0.36
+        },
+        "DAL": {
+          "bid": 0.63,
+          "ask": 0.65,
+          "price": 0.64
+        }
+      },
+      "polymarket": {
+        "PHX": 0.365,
+        "DAL": 0.635
+      }
+    },
+    "2026-12-26|MEM|LAC": {
+      "kalshi": {
+        "MEM": {
+          "bid": 0.67,
+          "ask": 0.68,
+          "price": 0.675
+        },
+        "LAC": {
+          "bid": 0.32,
+          "ask": 0.33,
+          "price": 0.325
+        }
+      },
+      "polymarket": {
+        "MEM": 0.685,
+        "LAC": 0.315
+      }
+    },
+    "2026-12-26|TOR|ORL": {
+      "kalshi": {
+        "TOR": {
+          "bid": 0.44,
+          "ask": 0.45,
+          "price": 0.445
+        },
+        "ORL": {
+          "bid": 0.55,
+          "ask": 0.56,
+          "price": 0.555
+        }
+      },
+      "polymarket": {
+        "TOR": 0.435,
+        "ORL": 0.565
+      }
+    },
+    "2026-12-26|IND|UTA": {
+      "kalshi": {
+        "UTA": {
+          "bid": 0.38,
+          "ask": 0.39,
+          "price": 0.385
+        },
+        "IND": {
+          "bid": 0.61,
+          "ask": 0.62,
+          "price": 0.615
+        }
+      },
+      "polymarket": {
+        "IND": 0.605,
+        "UTA": 0.395
+      }
+    },
+    "2026-12-26|POR|WAS": {
+      "kalshi": {
+        "WAS": {
+          "bid": 0.36,
+          "ask": 0.37,
+          "price": 0.365
+        },
+        "POR": {
+          "bid": 0.63,
+          "ask": 0.64,
+          "price": 0.635
+        }
+      },
+      "polymarket": {
+        "POR": 0.625,
+        "WAS": 0.375
+      }
+    },
+    "2026-12-27|WAS|CLE": {
+      "kalshi": {
+        "WAS": {
+          "bid": 0.23,
+          "ask": 0.24,
+          "price": 0.235
+        },
+        "CLE": {
+          "bid": 0.76,
+          "ask": 0.77,
+          "price": 0.765
+        }
+      },
+      "polymarket": {
+        "WAS": 0.22,
+        "CLE": 0.78
+      }
+    },
+    "2026-12-27|IND|DEN": {
+      "kalshi": {
+        "IND": {
+          "bid": 0.36,
+          "ask": 0.38,
+          "price": 0.3719
+        },
+        "DEN": {
+          "bid": 0.62,
+          "ask": 0.63,
+          "price": 0.6281
+        }
+      },
+      "polymarket": {
+        "IND": 0.36,
+        "DEN": 0.64
+      }
+    },
+    "2026-12-27|POR|DET": {
+      "kalshi": {
+        "POR": {
+          "bid": 0.4,
+          "ask": 0.44,
+          "price": 0.42
+        },
+        "DET": {
+          "bid": 0.56,
+          "ask": 0.6,
+          "price": 0.58
+        }
+      },
+      "polymarket": {
+        "POR": 0.42,
+        "DET": 0.58
+      }
+    },
+    "2026-12-27|MIN|GSW": {
+      "kalshi": {
+        "MIN": {
+          "bid": 0.58,
+          "ask": 0.61,
+          "price": 0.595
+        },
+        "GSW": {
+          "bid": 0.39,
+          "ask": 0.42,
+          "price": 0.405
+        }
+      },
+      "polymarket": {
+        "MIN": 0.58,
+        "GSW": 0.42
+      }
+    },
+    "2026-12-27|OKC|HOU": {
+      "kalshi": {
+        "OKC": {
+          "bid": 0.26,
+          "ask": 0.29,
+          "price": 0.275
+        },
+        "HOU": {
+          "bid": 0.71,
+          "ask": 0.74,
+          "price": 0.725
+        }
+      },
+      "polymarket": {
+        "OKC": 0.275,
+        "HOU": 0.725
+      }
+    },
+    "2026-12-27|PHI|LAC": {
+      "kalshi": {
+        "PHI": {
+          "bid": 0.68,
+          "ask": 0.75
+        },
+        "LAC": {
+          "bid": 0.25,
+          "ask": 0.31
+        }
+      },
+      "polymarket": {
+        "PHI": 0.72,
+        "LAC": 0.28
+      }
+    },
+    "2026-12-27|MEM|LAL": {
+      "kalshi": {
+        "MEM": {
+          "bid": 0.37,
+          "ask": 0.4,
+          "price": 0.3812
+        },
+        "LAL": {
+          "bid": 0.61,
+          "ask": 0.64,
+          "price": 0.6188
+        }
+      },
+      "polymarket": {
+        "MEM": 0.37,
+        "LAL": 0.63
+      }
+    },
+    "2026-12-27|CHA|MIA": {
+      "kalshi": {
+        "MIA": {
+          "bid": 0.68,
+          "ask": 0.7,
+          "price": 0.6935
+        },
+        "CHA": {
+          "bid": 0.29,
+          "ask": 0.32,
+          "price": 0.3065
+        }
+      },
+      "polymarket": {
+        "CHA": 0.305,
+        "MIA": 0.695
+      }
+    },
+    "2026-12-27|BKN|NYK": {
+      "kalshi": {
+        "NYK": {
+          "bid": 0.75,
+          "ask": 0.76,
+          "price": 0.7512
+        },
+        "BKN": {
+          "bid": 0.24,
+          "ask": 0.26,
+          "price": 0.2488
+        }
+      },
+      "polymarket": {
+        "BKN": 0.235,
+        "NYK": 0.765
+      }
+    },
+    "2026-12-27|MIL|ORL": {
+      "kalshi": {
+        "ORL": {
+          "bid": 0.75,
+          "ask": 0.77,
+          "price": 0.7562
+        },
+        "MIL": {
+          "bid": 0.24,
+          "ask": 0.25,
+          "price": 0.2438
+        }
+      },
+      "polymarket": {
+        "MIL": 0.255,
+        "ORL": 0.745
+      }
+    },
+    "2026-12-27|UTA|SAC": {
+      "kalshi": {
+        "UTA": {
+          "bid": 0.57,
+          "ask": 0.6,
+          "price": 0.5879
+        },
+        "SAC": {
+          "bid": 0.4,
+          "ask": 0.42,
+          "price": 0.4121
+        }
+      },
+      "polymarket": {
+        "UTA": 0.595,
+        "SAC": 0.405
+      }
+    },
+    "2026-12-27|ATL|SAS": {
+      "kalshi": {
+        "SAS": {
+          "bid": 0.73,
+          "ask": 0.76,
+          "price": 0.745
+        },
+        "ATL": {
+          "bid": 0.24,
+          "ask": 0.27,
+          "price": 0.255
+        }
+      },
+      "polymarket": {
+        "ATL": 0.255,
+        "SAS": 0.745
+      }
+    },
+    "2026-12-28|CLE|BOS": {
+      "kalshi": {
+        "CLE": {
+          "bid": 0.38,
+          "ask": 0.39,
+          "price": 0.385
+        },
+        "BOS": {
+          "bid": 0.61,
+          "ask": 0.62,
+          "price": 0.615
+        }
+      },
+      "polymarket": {
+        "CLE": 0.39,
+        "BOS": 0.61
+      }
+    },
+    "2026-12-28|MIN|DEN": {
+      "kalshi": {
+        "MIN": {
+          "bid": 0.25,
+          "ask": 0.71
+        },
+        "DEN": {
+          "bid": 0.25,
+          "ask": 0.7
+        }
+      },
+      "polymarket": {
+        "MIN": 0.37,
+        "DEN": 0.63
+      }
+    },
+    "2026-12-28|GSW|PHX": {
+      "kalshi": {
+        "PHX": {
+          "bid": 0.5,
+          "ask": 0.57
+        },
+        "GSW": {
+          "bid": 0.42,
+          "ask": 0.54
+        }
+      },
+      "polymarket": {
+        "GSW": 0.47,
+        "PHX": 0.53
+      }
+    },
+    "2026-12-28|NOP|TOR": {
+      "kalshi": {
+        "TOR": {
+          "bid": 0.56,
+          "ask": 0.67
+        },
+        "NOP": {
+          "bid": 0.33,
+          "ask": 0.41
+        }
+      },
+      "polymarket": {
+        "NOP": 0.385,
+        "TOR": 0.615
+      }
+    },
+    "2026-12-29|CHI|ATL": {
+      "kalshi": {
+        "CHI": {
+          "bid": 0.32,
+          "ask": 0.38
+        },
+        "ATL": {
+          "bid": 0.62,
+          "ask": 0.69
+        }
+      },
+      "polymarket": {
+        "CHI": 0.345,
+        "ATL": 0.655
+      }
+    },
+    "2026-12-29|ORL|CHA": {
+      "polymarket": {
+        "ORL": 0.465,
+        "CHA": 0.535
+      }
+    },
+    "2026-12-29|MIA|DAL": {
+      "kalshi": {
+        "MIA": {
+          "bid": 0.43,
+          "ask": 0.54
+        },
+        "DAL": {
+          "bid": 0.42,
+          "ask": 0.52
+        }
+      },
+      "polymarket": {
+        "MIA": 0.485,
+        "DAL": 0.515
+      }
+    },
+    "2026-12-29|LAC|IND": {
+      "polymarket": {
+        "LAC": 0.28,
+        "IND": 0.72
+      }
+    },
+    "2026-12-29|HOU|LAL": {
+      "polymarket": {
+        "HOU": 0.5,
+        "LAL": 0.5
+      }
+    },
+    "2026-12-29|SAS|MEM": {
+      "polymarket": {
+        "SAS": 0.585,
+        "MEM": 0.415
+      }
+    },
+    "2026-12-29|MIL|OKC": {
+      "polymarket": {
+        "MIL": 0.56,
+        "OKC": 0.44
+      }
+    },
+    "2026-12-29|BKN|POR": {
+      "polymarket": {
+        "BKN": 0.285,
+        "POR": 0.715
+      }
+    },
+    "2026-12-29|PHI|SAC": {
+      "polymarket": {
+        "PHI": 0.43,
+        "SAC": 0.57
+      }
+    }
+  }
+}

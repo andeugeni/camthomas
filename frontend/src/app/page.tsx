@@ -121,6 +121,9 @@ export default function Home() {
         </button>
       </div>
 
+      <Link href="/ratings" className={`${siteBtn.btn} ${styles.redraftNavBtn}`}>
+        Team Elo
+      </Link>
       <Link href="/redraft-projections/board" className={`${siteBtn.btn} ${styles.redraftNavBtn}`}>
         Redraft projections
       </Link>
@@ -169,6 +172,9 @@ export default function Home() {
             {IS_MOCK ? "⚠ Mock data · run build_player_cards.py" : `${PLAYERS.length} players`}
           </span>
           <span className={styles.footerNote}>Data: Basketball Reference</span>
+          <Link href="/ratings" className={siteBtn.btn}>
+            Team Elo
+          </Link>
           <Link href="/redraft-projections/board" className={siteBtn.btn}>
             Redraft projections
           </Link>
@@ -205,6 +211,9 @@ export default function Home() {
           >
             Players
           </button>
+          <Link href="/ratings" className={`${siteBtn.btn} ${styles.mobileRedraftBtn}`}>
+            Elo
+          </Link>
           <Link href="/redraft-projections/board" className={`${siteBtn.btn} ${styles.mobileRedraftBtn}`}>
             Redraft
           </Link>
