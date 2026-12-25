@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import Link from "next/link";
 import dynamic from "next/dynamic";
 import { MOCK_PLAYERS, PlayerCard } from "@/data/mockPlayers";
 import { seasonFantasyPts, shortTeam, shortPos } from "@/data/playerUtils";
@@ -121,13 +120,6 @@ export default function Home() {
         </button>
       </div>
 
-      <Link href="/ratings" className={`${siteBtn.btn} ${styles.redraftNavBtn}`}>
-        Team Elo
-      </Link>
-      <Link href="/redraft-projections/board" className={`${siteBtn.btn} ${styles.redraftNavBtn}`}>
-        Redraft projections
-      </Link>
-
       <input
         className={styles.search}
         placeholder="Search player, team, pos…"
@@ -172,12 +164,6 @@ export default function Home() {
             {IS_MOCK ? "⚠ Mock data · run build_player_cards.py" : `${PLAYERS.length} players`}
           </span>
           <span className={styles.footerNote}>Data: Basketball Reference</span>
-          <Link href="/ratings" className={siteBtn.btn}>
-            Team Elo
-          </Link>
-          <Link href="/redraft-projections/board" className={siteBtn.btn}>
-            Redraft projections
-          </Link>
           <button type="button" className={siteBtn.btn} onClick={() => setModelEvalOpen(true)}>
             Top 100 · CAMTHOMAS vs SPS
           </button>
@@ -211,12 +197,6 @@ export default function Home() {
           >
             Players
           </button>
-          <Link href="/ratings" className={`${siteBtn.btn} ${styles.mobileRedraftBtn}`}>
-            Elo
-          </Link>
-          <Link href="/redraft-projections/board" className={`${siteBtn.btn} ${styles.mobileRedraftBtn}`}>
-            Redraft
-          </Link>
           <span className={styles.mobileSummary}>
             {selected.player}
             <span className={styles.mobileSummaryPts}>

@@ -26,7 +26,6 @@
 .sidebarCollapsed .logoBlock,
 .sidebarCollapsed .logoSub,
 .sidebarCollapsed .search,
-.sidebarCollapsed .redraftNavBtn,
 .sidebarCollapsed .playerList,
 .sidebarCollapsed .sidebarFooter {
   display: none;
@@ -101,14 +100,6 @@
 .collapseBtn:hover {
   color: var(--text);
   border-color: var(--border2);
-}
-
-.redraftNavBtn {
-  margin: 0 12px 10px;
-  flex-shrink: 0;
-  width: calc(100% - 24px);
-  text-align: center;
-  box-sizing: border-box;
 }
 
 .search {
