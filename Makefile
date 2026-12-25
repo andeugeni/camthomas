@@ -25,7 +25,7 @@ FETCH_DELAY   ?= 4.0
 
 export PYTHONPATH := $(ROOT)
 
-.PHONY: setup fetch projections similarities camthomas player-cards process publish data historical eval-backtest eval-compare eval-search minutes-engine
+.PHONY: setup fetch projections similarities camthomas player-cards process publish data historical eval-backtest eval-compare eval-search minutes-engine ratings
 
 eval-backtest: setup
 	$(PYTHON) -m src.models.eval backtest --config config/projection_v1.json
@@ -90,3 +90,7 @@ all: data publish
 # Separate full-health minutes engine. Does not run SPS or CARMELO.
 minutes-engine: setup
 	$(PYTHON) -m src.minutes_engine --season $(BASE_YEAR)
+
+# Chess-style team Elo from opening night. Does not run SPS.
+ratings: setup
+	$(PYTHON) -m src.ratings --season $(BASE_YEAR) --refresh
