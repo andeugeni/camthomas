@@ -11,6 +11,7 @@ import {
   LineChart, Line,
   XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine,
 } from "recharts";
+import SiteNav from "@/components/SiteNav";
 import styles from "@/styles/PlayerCardView.module.css";
 import { buildHorizonBands, type UncertaintyModel } from "@/data/projectionUncertainty";
 import { minutesAdjusted, minutesFpts } from "@/data/minutesAdjusted";
@@ -483,6 +484,9 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
 
   return (
     <div className={`${styles.card} fade-up`}>
+      <div className={styles.navSlot}>
+        <SiteNav current="players" />
+      </div>
       <header className={styles.header}>
         <div
           className={styles.headshotWrap}

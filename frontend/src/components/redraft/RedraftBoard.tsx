@@ -10,6 +10,7 @@ import type {
   RedraftBoardResponse,
   RedraftModel,
 } from "@/lib/redraftProjections";
+import SiteNav from "@/components/SiteNav";
 import styles from "@/styles/redraftProjections.module.css";
 import RedraftMethodology from "@/components/redraft/RedraftMethodology";
 import MinutesSearchNote from "@/components/redraft/MinutesSearchNote";
@@ -108,6 +109,7 @@ export default function RedraftBoard() {
 
   return (
     <div className={styles.fpPage}>
+      <SiteNav current="redraft" />
       <header className={styles.fpHeader}>
         <div className={styles.brandBlock}>
           <h1 className={`${styles.fpLogo} cond`}>FANTASY BASKETBALL RANKINGS</h1>
@@ -116,9 +118,6 @@ export default function RedraftBoard() {
             {data ? ` · ${data.player_count} players` : ""}
           </p>
         </div>
-        <Link href="/" className={`${siteBtn.btn} ${styles.backLink}`}>
-          ← Explorer
-        </Link>
       </header>
 
       <div className={styles.toolbar}>

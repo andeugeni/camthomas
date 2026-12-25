@@ -3,6 +3,10 @@
   margin: 0 auto;
 }
 
+.navSlot {
+  padding: 0;
+}
+
 /* ── Hero header ─────────────────────────────────── */
 .header {
   display: grid;

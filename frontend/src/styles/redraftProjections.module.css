@@ -49,10 +49,6 @@
   padding-left: 13px;
 }
 
-.backLink {
-  flex-shrink: 0;
-}
-
 /* ── Ink bars (match PlayerCardView) ───────────── */
 .inkBarStandalone {
   font-family: 'Barlow Condensed', sans-serif;
@@ -707,10 +703,6 @@
   .fpHeader {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .backLink {
-    align-self: flex-start;
   }
 
   .resultCount {

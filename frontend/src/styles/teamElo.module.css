@@ -12,16 +12,6 @@
   margin-bottom: 28px;
 }
 
-.back {
-  color: var(--text3);
-  text-decoration: none;
-  font-size: 0.75rem;
-  letter-spacing: 0.14em;
-  font-weight: 600;
-}
-
-.back:hover { color: var(--text); }
-
 .title {
   font-family: "Barlow Condensed", sans-serif;
   font-weight: 600;

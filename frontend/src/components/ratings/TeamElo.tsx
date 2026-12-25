@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import {
   CartesianGrid,
   Line,
@@ -12,6 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import SiteNav from "@/components/SiteNav";
 import { teamAccent } from "@/data/teamColors";
 import raw from "@/data/team_elo.json";
 import oddsRaw from "@/data/market_odds.json";
@@ -183,11 +183,9 @@ export default function TeamElo() {
 
   return (
     <div className={styles.page}>
+      <SiteNav current="ratings" />
       <header className={styles.header}>
         <div>
-          <Link href="/" className={styles.back}>
-            CAMTHOMAS
-          </Link>
           <h1 className={styles.title}>Team Elo</h1>
           <p className={styles.lede}>
             Every team opened at {data.leagueElo} before the first game ({data.epoch}). Each point on the

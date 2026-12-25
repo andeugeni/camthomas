@@ -1,0 +1,27 @@
+.routes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.route, .routeOn {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--bg3);
+  color: var(--text2);
+  font-family: "Barlow", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.route:hover { color: var(--text); border-color: var(--border2); }
+
+.routeOn {
+  color: var(--text);
+  background: var(--border2);
+  border-color: var(--border2);
+}
