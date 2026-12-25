@@ -51,7 +51,7 @@ export default function ModelComparisonModal({ onClose }: { onClose: () => void 
   }, []);
 
   const winner =
-    data?.rank_error_winner === "carmelo"
+    data?.rank_error_winner === "camthomas"
       ? "CAMTHOMAS"
       : data?.rank_error_winner === "sps"
         ? "SPS"

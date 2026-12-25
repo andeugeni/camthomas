@@ -33,7 +33,7 @@ const VIEW_TABS: { id: CardView; label: string; blurb: string }[] = [
 
 function defaultProjectionModel(player: PlayerCard): ProjectionModel {
   if (minutesAdjusted(player.player_id)) return "me";
-  return player.carmelo_y1 != null ? "camthomas" : "sps";
+  return player.camthomas_y1 != null ? "camthomas" : "sps";
 }
 
 function bandModel(model: ProjectionModel): UncertaintyModel {
@@ -47,7 +47,7 @@ function getProj(player: PlayerCard, model: ProjectionModel, i: number): number 
   }
   let v: number | null | undefined;
   if (model === "me" || model === "camthomas") {
-    v = player[`carmelo_y${i}` as keyof PlayerCard] as number | null;
+    v = player[`camthomas_y${i}` as keyof PlayerCard] as number | null;
     if (v == null || v <= 0) {
       v = player[`proj_fpts_y${i}` as keyof PlayerCard] as number | null;
     }
@@ -89,7 +89,7 @@ function ModelToggle({ model, onChange, player, className }: {
         type="button"
         className={`${styles.modelBtn} ${model === "camthomas" ? styles.modelBtnActive : ""}`}
         onClick={() => onChange("camthomas")}
-        disabled={!player?.carmelo_y1}
+        disabled={!player?.camthomas_y1}
       >
         CAMTHOMAS
       </button>
@@ -468,14 +468,14 @@ export default function PlayerCardView({ player, comps }: { player: PlayerCard; 
   const meY0 = getProj(player, "me", 1);
   const h = player.height_in ?? 0;
   const hasComps = Boolean(comps?.length);
-  const hasCarmelo = player.carmelo_y1 != null;
+  const hasCarmelo = player.camthomas_y1 != null;
   const projColor = model === "camthomas" ? "#c084fc" : "#9aa3b0";
   const accent = teamAccent(player.tm);
 
   useEffect(() => {
     setView("outlook");
     setModel(defaultProjectionModel(player));
-  }, [player.player_id, player.carmelo_y1]);
+  }, [player.player_id, player.camthomas_y1]);
 
   useEffect(() => {
     if (view === "comps" && !hasComps) setView("outlook");

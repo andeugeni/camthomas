@@ -40,10 +40,10 @@ export function ageAtHorizon(
 
 export type PriorProjectionFields = {
   prior_proj_y1?: number | null;
-  prior_carmelo_y1?: number | null;
+  prior_camthomas_y1?: number | null;
 };
 
-/** Band + table center = current snapshot projection (proj_fpts_y* / carmelo_y*). */
+/** Band + table center = current snapshot projection (proj_fpts_y* / camthomas_y*). */
 export function projectionCenter(
   _player: PriorProjectionFields,
   _model: UncertaintyModel,

@@ -97,7 +97,7 @@ export default function RedraftBoard() {
 
   const camProjected = statView === "projected" && model !== "sps";
   const fptsSource =
-    statView === "actual" ? "DK total" : model === "me" ? "ME" : model === "carmelo" ? "CAM" : "SPS · DK";
+    statView === "actual" ? "DK total" : model === "me" ? "ME" : model === "camthomas" ? "CAM" : "SPS · DK";
   const countSource = statView === "actual" ? "Season" : "SPS";
   const statLegend =
     statView === "actual"
@@ -171,9 +171,9 @@ export default function RedraftBoard() {
               <button
                 type="button"
                 className={
-                  model === "carmelo" ? styles.segmentOnCam : styles.segmentOff
+                  model === "camthomas" ? styles.segmentOnCam : styles.segmentOff
                 }
-                onClick={() => setModel("carmelo")}
+                onClick={() => setModel("camthomas")}
               >
                 CAMTHOMAS
               </button>

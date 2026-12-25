@@ -102,7 +102,7 @@ Vectors are z-scored across the candidate pool, weights are reapplied, and Eucli
 
 Age-matching constrains candidates to ±1 year of the target player's current age.
 
-### CARMELO-style adjustment (`carmelo_adjust.py`)
+### CARMELO-style adjustment (`camthomas_adjust.py`)
 
 Year-one SPS fantasy points per game are the baseline. For each horizon *i* ∈ {1…5}, CAMTHOMAS adds a **similarity-weighted** average of each comp’s **baseline-relative** error δj,i = actualj,i − spsj,i (how that historical player beat or missed *their own* SPS at the same career stage).
 
@@ -112,7 +112,7 @@ Year-one SPS fantasy points per game are the baseline. For each horizon *i* ∈ 
 | Weighting         | Similarity weights are **squared** (sim²) in the aggregate                                                                                                 |
 | Comp eligibility  | Comps count only if they played ≥ **20** games in forward season *i* (same spirit as redraft eligibility)                                                  |
 | Horizon shrinkage | Applied adjustment for year *i* is multiplied by **λi** (default **1.0, 0.92, 0.84, 0.76, 0.68**) so y₂–y₅ comps influence the curve slightly less than y₁ |
-| Output            | `carmelo_fpts_y{i}` = sps + λi · weighted δ                                                                                                                |
+| Output            | `camthomas_fpts_y{i}` = sps + λi · weighted δ                                                                                                                |
 
 SPS formulas and iteration are unchanged; only the comp adjustment layer uses the rules above. See [docs/camthomas_v2_evaluation.md](docs/camthomas_v2_evaluation.md) for why this ships as a single CAMTHOMAS surface (not a separate “v2” tab).
 
@@ -163,9 +163,9 @@ Performs “pipeline” historical SPS projection, but for “current” players
 
 Generates the top 10 similar comparisons using weights listed above.
 
-### Carmelo Adjust (`src/models/carmelo_adjust.py`)
+### Carmelo Adjust (`src/models/camthomas_adjust.py`)
 
-Baseline-relative comp deltas, **sim²** weighting, **comp_min_games = 20**, and per-horizon **λ** shrinkage (defaults above). Writes `carmelo_projections_{base_year}.csv` for player cards.
+Baseline-relative comp deltas, **sim²** weighting, **comp_min_games = 20**, and per-horizon **λ** shrinkage (defaults above). Writes `camthomas_projections_{base_year}.csv` for player cards.
 
 ### Player Cards (`src/data/build_player_cards.py`)
 

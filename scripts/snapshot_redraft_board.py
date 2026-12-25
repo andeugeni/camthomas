@@ -5,7 +5,7 @@ for wow_proj_rank on the redraft board API.
 
 Run after publishing player_cards (same eligibility rules as the TS builder):
     python scripts/snapshot_redraft_board.py
-    python scripts/snapshot_redraft_board.py --model carmelo
+    python scripts/snapshot_redraft_board.py --model camthomas
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ def rank_series(series: pd.Series) -> pd.Series:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", choices=("carmelo", "sps"), default="carmelo")
+    parser.add_argument("--model", choices=("camthomas", "sps"), default="camthomas")
     args = parser.parse_args()
 
     if not CARDS.exists():
@@ -45,8 +45,8 @@ def main() -> None:
         raise SystemExit(f"Column {market_col} not in player cards")
 
     pool["_market"] = pool[market_col].fillna(0)
-    if args.model == "carmelo" and "carmelo_y1" in pool.columns:
-        pool["_proj"] = pool["carmelo_y1"].fillna(pool.get("proj_y1", 0))
+    if args.model == "camthomas" and "camthomas_y1" in pool.columns:
+        pool["_proj"] = pool["camthomas_y1"].fillna(pool.get("proj_y1", 0))
     else:
         pool["_proj"] = pool["proj_y1"].fillna(0)
 

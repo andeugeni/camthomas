@@ -56,7 +56,7 @@ def main() -> None:
         print(f"  prior_proj_y1 (legacy):    {card.get('prior_proj_y1')}")
         print(f"  actual_fpts_{by - 1}:      {card.get(f'actual_fpts_{by - 1}')}")
         print(f"  actual_fpts_{by}:          {card.get(f'actual_fpts_{by}')}")
-        print(f"  carmelo_y1:                {card.get('carmelo_y1')}")
+        print(f"  camthomas_y1:                {card.get('camthomas_y1')}")
         print()
 
     for yr in (by - 1, by):

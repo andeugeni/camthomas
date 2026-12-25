@@ -1,5 +1,5 @@
 """
-carmelo_adjust.py
+camthomas_adjust.py
 -----------------
 Adjusts SPS per-game fantasy point projections using a CARMELO-style
 comparable-player delta approach.
@@ -23,7 +23,7 @@ Algorithm
 
   raw_adjustment      = Σ(sim_j² * comp_delta_y{i}) / Σ(sim_j²)   (squared weights in production)
   current_adjustment  = λ_i * raw_adjustment   (horizon shrinkage; λ_1 = 1)
-  carmelo_y{i}        = current_sps_y{i} + current_adjustment
+  camthomas_y{i}        = current_sps_y{i} + current_adjustment
 
   Comps contribute only if similarity ≥ threshold and they played ≥ comp_min_games
   in that forward season (default 20, aligned with redraft eligibility).
@@ -32,15 +32,15 @@ Output columns
 ~~~~~~~~~~~~~~
   player_id, player, age,
   sps_fpts_y{1..5},      <- raw SPS fantasy pts/game
-  carmelo_fpts_y{1..5},  <- similarity-adjusted fantasy pts/game
+  camthomas_fpts_y{1..5},  <- similarity-adjusted fantasy pts/game
   delta_applied_y{1..5}, <- adjustment actually added (for inspection)
   n_comps_y{1..5},       <- comps with actuals for that year
   sum_sim_y{1..5}        <- total similarity weight (quality signal)
 
 Usage
 ~~~~~
-    python src/models/carmelo_adjust.py
-    python src/models/carmelo_adjust.py --base-year 2026 --min-sim 20
+    python src/models/camthomas_adjust.py
+    python src/models/camthomas_adjust.py --base-year 2026 --min-sim 20
 """
 
 from __future__ import annotations
@@ -529,7 +529,7 @@ def adjust_projections(
             result_row[f"sps_fpts_y{i}"] = sps_fpts
 
             if i not in delta_arrays:
-                result_row[f"carmelo_fpts_y{i}"]  = sps_fpts
+                result_row[f"camthomas_fpts_y{i}"]  = sps_fpts
                 result_row[f"delta_applied_y{i}"] = 0.0
                 result_row[f"n_comps_y{i}"]        = 0
                 result_row[f"sum_sim_y{i}"]         = 0.0
@@ -545,7 +545,7 @@ def adjust_projections(
             result_row[f"sum_sim_y{i}"] = float(weights_filt[valid].sum())
 
             if valid.sum() == 0 or np.isnan(sps_fpts):
-                result_row[f"carmelo_fpts_y{i}"]  = sps_fpts
+                result_row[f"camthomas_fpts_y{i}"]  = sps_fpts
                 result_row[f"delta_applied_y{i}"] = 0.0
             else:
                 raw_adj = float(
@@ -553,11 +553,11 @@ def adjust_projections(
                 )
                 w_delta = raw_adj * horizon_lambdas[i - 1]
                 result_row[f"delta_applied_y{i}"]  = w_delta
-                result_row[f"carmelo_fpts_y{i}"]   = sps_fpts + w_delta
+                result_row[f"camthomas_fpts_y{i}"]   = sps_fpts + w_delta
 
         rows.append(result_row)
 
-    out = pd.DataFrame(rows).sort_values("carmelo_fpts_y1", ascending=False).reset_index(drop=True)
+    out = pd.DataFrame(rows).sort_values("camthomas_fpts_y1", ascending=False).reset_index(drop=True)
 
     # Diagnostic: how large are the adjustments?
     for i in range(1, 3):
@@ -574,7 +574,7 @@ def adjust_projections(
     log.info(
         "Done — %d players.\n%s",
         len(out),
-        out[["player", "age", "sps_fpts_y1", "carmelo_fpts_y1", "delta_applied_y1"]]
+        out[["player", "age", "sps_fpts_y1", "camthomas_fpts_y1", "delta_applied_y1"]]
         .head(10).to_string(index=False),
     )
     return out
@@ -590,7 +590,7 @@ def _sps_only_row(pid: str, sps_row: pd.Series) -> dict:
     for i in range(1, FUTURE_YEARS + 1):
         v = float(sps_row.get(f"sps_fpts_y{i}", np.nan))
         row[f"sps_fpts_y{i}"]     = v
-        row[f"carmelo_fpts_y{i}"] = v
+        row[f"camthomas_fpts_y{i}"] = v
         row[f"delta_applied_y{i}"] = 0.0
         row[f"n_comps_y{i}"]       = 0
         row[f"sum_sim_y{i}"]       = 0.0
@@ -603,11 +603,11 @@ def _sps_only_row(pid: str, sps_row: pd.Series) -> dict:
 
 def save(results: pd.DataFrame, base_year: int) -> Path:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = PROCESSED_DIR / f"carmelo_projections_{base_year}.csv"
+    out_path = PROCESSED_DIR / f"camthomas_projections_{base_year}.csv"
     col_order = (
         ["player_id", "player", "age", "n_comps_total"]
         + [c for i in range(1, FUTURE_YEARS + 1)
-           for c in [f"sps_fpts_y{i}", f"carmelo_fpts_y{i}",
+           for c in [f"sps_fpts_y{i}", f"camthomas_fpts_y{i}",
                      f"delta_applied_y{i}", f"n_comps_y{i}", f"sum_sim_y{i}"]]
     )
     results[[c for c in col_order if c in results.columns]].to_csv(out_path, index=False)
@@ -657,8 +657,8 @@ def main() -> None:
 
     print("\nTop 20 by CARMELO Y1:")
     cols = ["player", "age", "n_comps_total",
-            "sps_fpts_y1", "carmelo_fpts_y1", "delta_applied_y1",
-            "sps_fpts_y3", "carmelo_fpts_y3", "delta_applied_y3"]
+            "sps_fpts_y1", "camthomas_fpts_y1", "delta_applied_y1",
+            "sps_fpts_y3", "camthomas_fpts_y3", "delta_applied_y3"]
     print(results[[c for c in cols if c in results.columns]].head(20).to_string(index=False))
 
 

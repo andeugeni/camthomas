@@ -17,7 +17,7 @@ AGG_PATH = ROOT / "data" / "processed" / "backtest_aggregate.csv"
 # UI model id -> backtest method name
 METHOD_MAP = {
     "sps": "SPS",
-    "camthomas": "carmelo-linear",
+    "camthomas": "camthomas-linear",
 }
 
 # Two-sided normal interval: ~90% coverage (±1.645σ)

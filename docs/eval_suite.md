@@ -65,4 +65,4 @@ On failure, `status` becomes `failed` and `error` is set before the process exit
 
 ## v2 selection
 
-Search mode ranks configs on the **validate** split using `selection_score` (rank-first), after `passes_rmse_guard` (y₁ RMSE ≤ SPS + 0.15 on that split). Winner is written to `data/eval/projection_v2_candidate.json` for human review before wiring into `carmelo_adjust.py`.
+Search mode ranks configs on the **validate** split using `selection_score` (rank-first), after `passes_rmse_guard` (y₁ RMSE ≤ SPS + 0.15 on that split). Winner is written to `data/eval/projection_v2_candidate.json` for human review before wiring into `camthomas_adjust.py`.

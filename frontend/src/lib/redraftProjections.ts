@@ -17,7 +17,7 @@ export const ACTUAL_SEASON = SNAPSHOT_YEAR;
 
 const MIN_GAMES = 20;
 
-export type RedraftModel = "me" | "carmelo" | "sps";
+export type RedraftModel = "me" | "camthomas" | "sps";
 
 export interface PlayerStatLine {
   fpts: number;
@@ -111,8 +111,8 @@ function projY1(p: PlayerCard, model: RedraftModel): number {
     const adjusted = minutesFpts(p.player_id, 1);
     if (adjusted != null) return adjusted;
   }
-  if ((model === "me" || model === "carmelo") && p.carmelo_y1 != null && p.carmelo_y1 > 0) {
-    return p.carmelo_y1;
+  if ((model === "me" || model === "camthomas") && p.camthomas_y1 != null && p.camthomas_y1 > 0) {
+    return p.camthomas_y1;
   }
   return p.proj_y1 ?? 0;
 }
@@ -207,7 +207,7 @@ function previousSnapshot(model: RedraftModel): HistorySnapshot | null {
 }
 
 export function buildRedraftBoard(
-  model: RedraftModel = "carmelo",
+  model: RedraftModel = "camthomas",
   asOf: Date = new Date(),
 ): RedraftBoardResponse {
   const pool = loadPlayers().filter(eligible);
@@ -275,7 +275,7 @@ export function buildRedraftBoard(
   const modelLabel =
     model === "me"
       ? "ME-CAMTHOMAS (year 0)"
-      : model === "carmelo"
+      : model === "camthomas"
         ? "CAMTHOMAS (year 0)"
         : "SPS (year 0)";
 
@@ -298,6 +298,6 @@ export function buildRedraftBoard(
 
 export function parseRedraftModel(value: string | null): RedraftModel {
   if (value === "sps") return "sps";
-  if (value === "carmelo") return "carmelo";
+  if (value === "camthomas") return "camthomas";
   return "me";
 }
