@@ -4,7 +4,7 @@
 
 We ran a structured search for a “v2” adjustment layer on top of the existing SPS + similarity stack. The work produced a reproducible eval pipeline and a concrete candidate config, but **the measured gains from knob-tuning alone are too small to justify a separate model tab in the product.** This document records what we attempted, what we measured, and how we plan to treat the result in the UI.
 
-**Shipped to production (same CAMTHOMAS tab):** `comp_min_games = 20` and horizon **λ** shrinkage `[1, 0.92, 0.84, 0.76, 0.68]` in `carmelo_adjust.py`, with **sim²** weighting unchanged. Linear comp weights from the validate winner were **not** adopted.
+**Shipped to production (same CAMTHOMAS tab):** `comp_min_games = 20` and horizon **λ** shrinkage `[1, 0.92, 0.84, 0.76, 0.68]` in `camthomas_adjust.py`, with **sim²** weighting unchanged. Linear comp weights from the validate winner were **not** adopted.
 
 ---
 
@@ -24,13 +24,13 @@ After a 48-config grid and held-out test years, the answer is: **modest, stable 
 
 ## Motivation
 
-Earlier analysis noted that production could be refined with walk-forward guards, horizon shrinkage on comp deltas, and cleaner comp pools—while keeping the CARMELO-style baseline-relative logic that already ships in `carmelo_adjust.py`.
+Earlier analysis noted that production could be refined with walk-forward guards, horizon shrinkage on comp deltas, and cleaner comp pools—while keeping the CARMELO-style baseline-relative logic that already ships in `camthomas_adjust.py`.
 
 We wanted to:
 
 - Formalize **train / validate / test** snapshot years before touching production constants.
 - Compare **camthomas-global** vs **538-pool** similarity, **linear** vs **squared** comp weights, **`comp_min_games`**, and **per-horizon λ** on the adjustment only.
-- Emit a single **reviewable JSON** candidate for merge into `carmelo_adjust.py` if metrics justified it.
+- Emit a single **reviewable JSON** candidate for merge into `camthomas_adjust.py` if metrics justified it.
 
 See **operational detail** in [eval_suite.md](./eval_suite.md). Legacy aggregate backtests remain in `src/models/backtest.py`.
 
@@ -78,7 +78,7 @@ Defined in `config/eval_splits.json`.
 
 ## Production v1 vs grid baseline
 
-Production after this write-up (`carmelo_adjust.py`): **camthomas-global** similarity, **squared** weights (sim²), `min_similarity = 45`, **`comp_min_games = 20`**, **`horizon_lambdas = [1, 0.92, 0.84, 0.76, 0.68]`**. The grid’s pre-ship baseline used `comp_min_games = 0` and flat λ.
+Production after this write-up (`camthomas_adjust.py`): **camthomas-global** similarity, **squared** weights (sim²), `min_similarity = 45`, **`comp_min_games = 20`**, **`horizon_lambdas = [1, 0.92, 0.84, 0.76, 0.68]`**. The grid’s pre-ship baseline used `comp_min_games = 0` and flat λ.
 
 The grid’s v1-like reference row: `camthomas-global_squared_45_1_0` with λ = `[1, 1, 1, 1, 1]` (sim², no comp games filter). That row is the fair “what we almost ship already” comparator inside the search.
 

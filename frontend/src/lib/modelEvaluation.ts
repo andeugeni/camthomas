@@ -132,22 +132,22 @@ export function buildModelTop100Evaluation(): ModelEvaluationResponse {
     if (actualRanks.get(p)! <= TOP_K) actualTop.add(p);
   }
 
-  const camRanks = rankEligiblePlayers(pool, p => projectedY1Fpts(p, "carmelo"));
+  const camRanks = rankEligiblePlayers(pool, p => projectedY1Fpts(p, "camthomas"));
   const spsRanks = rankEligiblePlayers(pool, p => projectedY1Fpts(p, "sps"));
 
-  const camthomas = metricsForModel(pool, "carmelo", actualRanks, actualTop, spsRanks);
+  const camthomas = metricsForModel(pool, "camthomas", actualRanks, actualTop, spsRanks);
   const sps = metricsForModel(pool, "sps", actualRanks, actualTop, camRanks);
 
   const diff = camthomas.mean_rank_error_actual_top - sps.mean_rank_error_actual_top;
   let rank_error_winner: RedraftModel | "tie" = "tie";
   if (Math.abs(diff) > 0.05) {
-    rank_error_winner = diff < 0 ? "carmelo" : "sps";
+    rank_error_winner = diff < 0 ? "camthomas" : "sps";
   }
 
   const camLabel = "CAMTHOMAS";
   const spsLabel = "SPS";
   let summary: string;
-  if (rank_error_winner === "carmelo") {
+  if (rank_error_winner === "camthomas") {
     summary = `${camLabel} ranks the actual top ${TOP_K} more tightly (mean rank error ${camthomas.mean_rank_error_actual_top.toFixed(1)} vs ${sps.mean_rank_error_actual_top.toFixed(1)}).`;
   } else if (rank_error_winner === "sps") {
     summary = `${spsLabel} ranks the actual top ${TOP_K} more tightly (mean rank error ${sps.mean_rank_error_actual_top.toFixed(1)} vs ${camthomas.mean_rank_error_actual_top.toFixed(1)}).`;

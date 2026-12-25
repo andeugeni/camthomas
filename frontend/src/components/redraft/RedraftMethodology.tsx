@@ -32,7 +32,7 @@ export default function RedraftMethodology({
   const modelName =
     model === "me"
       ? "ME-CAMTHOMAS (year 0, 2026–27)"
-      : model === "carmelo"
+      : model === "camthomas"
         ? "CAMTHOMAS (year 0, 2026–27)"
         : "SPS baseline (year 0, 2026–27)";
   const actualLabel = data?.actual_season_label ?? "2026–27";
@@ -72,7 +72,7 @@ export default function RedraftMethodology({
           </li>
           <li>
             <strong>Eligible pool size:</strong> {n != null ? `${n} players` : "computed at request time"}{" "}
-            after filters; API: <code>GET /redraft-projections?model=me|carmelo|sps</code>.
+            after filters; API: <code>GET /redraft-projections?model=me|camthomas|sps</code>.
           </li>
         </ul>
       </section>
@@ -164,7 +164,7 @@ export default function RedraftMethodology({
           SPS. The formula below uses the stored column index, where column 1 is year 0:
         </p>
         <p className={styles.methodologyFormula}>
-          carmelo_y<sub>i</sub> = sps_y<sub>i</sub> + λ<sub>i</sub> · Σ<sub>j</sub> (sim<sub>j</sub>
+          camthomas_y<sub>i</sub> = sps_y<sub>i</sub> + λ<sub>i</sub> · Σ<sub>j</sub> (sim<sub>j</sub>
           ² · δ<sub>j,i</sub>) / Σ<sub>j</sub> sim<sub>j</sub>², where δ<sub>j,i</sub> = actual
           <sub>j,i</sub> − sps<sub>j,i</sub>.
         </p>
@@ -172,7 +172,7 @@ export default function RedraftMethodology({
           Comps below similarity <strong>45</strong> are dropped. Comps must also have played at
           least <strong>20</strong> games in that forward season to contribute δ. Default λ for
           years 0–4: 1.0, 0.92, 0.84, 0.76, 0.68 (year 0 unchanged; later years shrink toward SPS). See{" "}
-          <code>carmelo_adjust.py</code>. The <strong>SPS</strong> toggle on this board skips this
+          <code>camthomas_adjust.py</code>. The <strong>SPS</strong> toggle on this board skips this
           adjustment and ranks raw year-0 fantasy points instead. Default ranking mode:{" "}
           <code>{modelName}</code>.
         </p>
@@ -185,7 +185,7 @@ export default function RedraftMethodology({
           <dt>Projected rank (P)</dt>
           <dd>
             Sort by year-0 fantasy points (
-            {model === "me" ? "ME-CAMTHOMAS" : model === "carmelo" ? "CAMTHOMAS-adjusted" : "SPS"}
+            {model === "me" ? "ME-CAMTHOMAS" : model === "camthomas" ? "CAMTHOMAS-adjusted" : "SPS"}
             ) descending.
             Used as <strong>RK</strong> in <strong>Projected</strong> view.
           </dd>
@@ -302,7 +302,7 @@ export default function RedraftMethodology({
             </a>
           </li>
           <li>Implementation: repository <code>README.md</code>, <code>src/models/projections.py</code>,{" "}
-            <code>compute_similarities.py</code>, <code>carmelo_adjust.py</code>.</li>
+            <code>compute_similarities.py</code>, <code>camthomas_adjust.py</code>.</li>
         </ul>
       </section>
     </article>

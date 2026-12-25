@@ -4,7 +4,7 @@
 #   make setup          # venv + pip deps
 #   make data           # fetch + process (default BASE_YEAR=2027, the card snapshot)
 #   make fetch          # BR totals + advanced for FETCH_SEASONS
-#   make process        # projections → similarities → carmelo → player_cards
+#   make process        # projections → similarities → camthomas → player_cards
 #
 # BASE_YEAR is the season on the card (box score, header, actuals), even
 # while that season is in progress. PROJ_YEAR is the last completed season
@@ -25,7 +25,7 @@ FETCH_DELAY   ?= 4.0
 
 export PYTHONPATH := $(ROOT)
 
-.PHONY: setup fetch projections similarities carmelo player-cards process publish data historical eval-backtest eval-compare eval-search minutes-engine
+.PHONY: setup fetch projections similarities camthomas player-cards process publish data historical eval-backtest eval-compare eval-search minutes-engine
 
 eval-backtest: setup
 	$(PYTHON) -m src.models.eval backtest --config config/projection_v1.json
@@ -53,10 +53,10 @@ similarities: setup
 		--base-year $(PROJ_YEAR) \
 		--out data/processed/similarities.json
 
-carmelo: setup projections
-	$(PYTHON) -m src.models.carmelo_adjust --base-year $(PROJ_YEAR)
+camthomas: setup projections
+	$(PYTHON) -m src.models.camthomas_adjust --base-year $(PROJ_YEAR)
 
-# Fast: rebuild cards CSV only (needs projections + similarities + carmelo CSVs on disk)
+# Fast: rebuild cards CSV only (needs projections + similarities + camthomas CSVs on disk)
 player-cards-quick: setup
 	$(PYTHON) -m src.data.build_player_cards \
 		--base-year $(BASE_YEAR) \
@@ -65,7 +65,7 @@ player-cards-quick: setup
 # Cards read the SPS and CARMELO vintages already on disk (PROJ_YEAR).
 # Those files are not rebuilt here: year 0 is not an input, and the
 # in-progress totals must not be blended in. Refresh them with
-# `make projections` and `make carmelo` when the completed season moves.
+# `make projections` and `make camthomas` when the completed season moves.
 player-cards: setup similarities player-cards-quick
 
 # Rebuild historical tables through BASE_YEAR (slow; optional before player-cards)

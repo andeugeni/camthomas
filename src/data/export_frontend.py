@@ -22,11 +22,11 @@ FRONTEND_DATA = ROOT / "frontend" / "src" / "data"
 NBA_IDS = ROOT / "data" / "raw" / "nba_api_ids.csv"
 
 
-def _merge_carmelo(cards: pd.DataFrame, projection_year: int) -> pd.DataFrame:
+def _merge_camthomas(cards: pd.DataFrame, projection_year: int) -> pd.DataFrame:
     """File y1 is product year 0 (the season after `projection_year`)."""
-    path = PROCESSED / f"carmelo_projections_{projection_year}.csv"
+    path = PROCESSED / f"camthomas_projections_{projection_year}.csv"
     cards = cards.drop(
-        columns=[c for c in cards.columns if str(c).startswith("carmelo_y")],
+        columns=[c for c in cards.columns if str(c).startswith("camthomas_y")],
         errors="ignore",
     )
     if not path.exists():
@@ -34,8 +34,8 @@ def _merge_carmelo(cards: pd.DataFrame, projection_year: int) -> pd.DataFrame:
     carm = pd.read_csv(path)
     carm["player_id"] = carm["player_id"].astype(str)
     cards["player_id"] = cards["player_id"].astype(str)
-    keep = ["player_id"] + [f"carmelo_fpts_y{i}" for i in range(1, 6) if f"carmelo_fpts_y{i}" in carm.columns]
-    carm = carm[keep].rename(columns={f"carmelo_fpts_y{i}": f"carmelo_y{i}" for i in range(1, 6)})
+    keep = ["player_id"] + [f"camthomas_fpts_y{i}" for i in range(1, 6) if f"camthomas_fpts_y{i}" in carm.columns]
+    carm = carm[keep].rename(columns={f"camthomas_fpts_y{i}": f"camthomas_y{i}" for i in range(1, 6)})
     return cards.merge(carm, on="player_id", how="left")
 
 
@@ -89,7 +89,7 @@ def export(base_year: int, projection_year: int | None = None) -> Path:
         df["tm"] = df["team"]
     if "season" not in df.columns:
         df["season"] = base_year
-    df = _merge_carmelo(df, projection_year)
+    df = _merge_camthomas(df, projection_year)
     df = _alias_proj_y(df)
 
     FRONTEND_DATA.mkdir(parents=True, exist_ok=True)
@@ -109,14 +109,14 @@ def export(base_year: int, projection_year: int | None = None) -> Path:
     jokic = next((r for r in records if r.get("player_id") == "jokicni01"), None)
     if jokic:
         print(
-            "Jokić check: age=%s g=%s actual_fpts_%d=%s proj_fpts_y1=%s carmelo_y1=%s"
+            "Jokić check: age=%s g=%s actual_fpts_%d=%s proj_fpts_y1=%s camthomas_y1=%s"
             % (
                 jokic.get("age"),
                 jokic.get("g"),
                 base_year,
                 jokic.get(f"actual_fpts_{base_year}"),
                 jokic.get("proj_fpts_y1"),
-                jokic.get("carmelo_y1"),
+                jokic.get("camthomas_y1"),
             )
         )
     print(f"Wrote {len(records)} players -> {out_json}")

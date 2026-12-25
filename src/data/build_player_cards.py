@@ -617,27 +617,27 @@ def _projection_input_years(projection_year: int) -> list[int]:
     return sorted(years)
 
 
-def _merge_carmelo(df: pd.DataFrame, projection_year: int) -> pd.DataFrame:
+def _merge_camthomas(df: pd.DataFrame, projection_year: int) -> pd.DataFrame:
     """
-    Attach carmelo_y1..y5 from the completed-season file.
+    Attach camthomas_y1..y5 from the completed-season file.
 
-    In that file, carmelo_fpts_y1 is product year 0. Age on the file is the
+    In that file, camthomas_fpts_y1 is product year 0. Age on the file is the
     snapshot age and is not copied onto the card.
     """
-    path = PROCESSED_DIR / f"carmelo_projections_{projection_year}.csv"
-    df = df.drop(columns=[c for c in df.columns if str(c).startswith("carmelo_y")], errors="ignore")
+    path = PROCESSED_DIR / f"camthomas_projections_{projection_year}.csv"
+    df = df.drop(columns=[c for c in df.columns if str(c).startswith("camthomas_y")], errors="ignore")
     if not path.exists():
-        log.warning("carmelo_projections_%d.csv not found — carmelo columns left empty.", projection_year)
+        log.warning("camthomas_projections_%d.csv not found — camthomas columns left empty.", projection_year)
         return df
     carm = pd.read_csv(path)
     carm["player_id"] = carm["player_id"].astype(str)
     keep = ["player_id"] + [
-        f"carmelo_fpts_y{i}" for i in range(1, 6) if f"carmelo_fpts_y{i}" in carm.columns
+        f"camthomas_fpts_y{i}" for i in range(1, 6) if f"camthomas_fpts_y{i}" in carm.columns
     ]
     renamed = (
         carm[keep]
         .drop_duplicates(subset="player_id")
-        .rename(columns={f"carmelo_fpts_y{i}": f"carmelo_y{i}" for i in range(1, 6)})
+        .rename(columns={f"camthomas_fpts_y{i}": f"camthomas_y{i}" for i in range(1, 6)})
     )
     log.info("CARMELO from %s (%d players).", path.name, len(renamed))
     return df.merge(renamed, on="player_id", how="left")
@@ -647,7 +647,7 @@ def build(base_year: int = 2027, projection_year: int | None = None) -> pd.DataF
     """
     Actual season (`base_year`) supplies identity, age, team, games, counting
     stats, advanced rates, and actual_*. The completed season
-    (`projection_year`) supplies proj_*_y* and carmelo_y*. File column y1 is
+    (`projection_year`) supplies proj_*_y* and camthomas_y*. File column y1 is
     product year 0, the season after that snapshot.
     """
     from src.data.seasons import (
@@ -742,7 +742,7 @@ def build(base_year: int = 2027, projection_year: int | None = None) -> pd.DataF
     )
     arc_proj["player_id"] = arc_proj["player_id"].astype(str)
     base = base.merge(arc_proj, on="player_id", how="left")
-    base = _merge_carmelo(base, projection_year)
+    base = _merge_camthomas(base, projection_year)
 
     # ── 6. Percentiles & Schema ──────────────────────────────────────────
     hist_ref = None
@@ -771,7 +771,7 @@ def build(base_year: int = 2027, projection_year: int | None = None) -> pd.DataF
     arc_cols    = sorted(
         [c for c in base.columns
          if c.startswith("proj_fpts_y") or c.startswith("proj_pts_y") or
-            c.startswith("carmelo_y") or
+            c.startswith("camthomas_y") or
             any(c.startswith(f"proj_{s}_y") for s in ["trb", "ast", "stl", "blk", "tov"]) or
             c.startswith("ci_lo") or c.startswith("ci_hi")]
     )
