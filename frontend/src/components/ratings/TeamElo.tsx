@@ -112,11 +112,10 @@ function marketFavorite(game: SlateGame, source: "kalshi" | "polymarket"): { abb
   return { abbr: sides[0].abbr, text: sides[0].text };
 }
 
-type View = "ratings" | "history" | "upcoming";
+type View = "ratings" | "upcoming";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "ratings", label: "Ratings" },
-  { id: "history", label: "History" },
   { id: "upcoming", label: "Upcoming" },
 ];
 
@@ -219,52 +218,17 @@ export default function TeamElo() {
       </div>
 
       {view === "ratings" && (
-      <section className={styles.board}>
-        <div className={styles.boardHead}>
-          <h2>Ratings</h2>
-          <span>W–L–D since opening night</span>
-        </div>
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Team</th>
-                <th>Rating</th>
-                <th>Record</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ranked.map(club => {
-                const on = focus === club.abbr;
-                return (
-                  <tr
-                    key={club.abbr}
-                    className={on ? styles.rowOn : undefined}
-                    onClick={() => setFocus(on ? null : club.abbr)}
-                  >
-                    <td className={styles.rank}>{club.tied ? `T${club.rank}` : club.rank}</td>
-                    <td>
-                      <span className={styles.swatch} style={{ background: teamAccent(club.abbr) }} />
-                      <span className={styles.abbr}>{club.abbr}</span>
-                      <span className={styles.name}>{pretty(club.team)}</span>
-                    </td>
-                    <td className={styles.rating}>{ratingText(club.rating)}</td>
-                    <td className={styles.record}>{recordText(club)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      )}
-
-      {view === "history" && (
-      <section className={styles.chartSection}>
-        <div className={styles.boardHead}>
+      <section className={styles.stage}>
+        <div className={styles.chartHead}>
           <h2>History</h2>
-          <span>{focus ? `${focus} only` : "all teams"}</span>
+          <span className={styles.chartActions}>
+            {focus ? `${focus} only` : "Saturday snapshots, all teams"}
+            {focus && (
+              <button type="button" className={styles.seeAll} onClick={() => setFocus(null)}>
+                See all
+              </button>
+            )}
+          </span>
         </div>
         {flat && (
           <p className={styles.note}>
@@ -322,22 +286,88 @@ export default function TeamElo() {
             </LineChart>
           </ResponsiveContainer>
         </div>
-        {focused && focused.games.length > 0 && (
-          <div className={styles.log}>
-            {focused.games.map(game => (
-              <div key={`${game.date}-${game.opponent}`} className={styles.logRow}>
-                <span>{game.date}</span>
-                <span>{game.result}</span>
-                <span>{game.home ? "vs" : "@"} {game.opponent}</span>
-                <span>{game.points}–{game.opponentPoints}</span>
-                <span className={game.delta >= 0 ? styles.up : styles.down}>
-                  {game.delta > 0 ? "+" : ""}{game.delta.toFixed(1)}
-                </span>
-                <span>{ratingText(game.after)}</span>
-              </div>
-            ))}
+
+        <div className={styles.split}>
+          <div className={styles.board}>
+            <div className={styles.boardHead}>
+              <h2>Ratings</h2>
+              <span>W–L–D since opening night</span>
+            </div>
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Team</th>
+                    <th>Rating</th>
+                    <th>Record</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ranked.map(club => {
+                    const on = focus === club.abbr;
+                    return (
+                      <tr
+                        key={club.abbr}
+                        className={on ? styles.rowOn : undefined}
+                        onClick={() => setFocus(on ? null : club.abbr)}
+                      >
+                        <td className={styles.rank}>{club.tied ? `T${club.rank}` : club.rank}</td>
+                        <td>
+                          <span className={styles.swatch} style={{ background: teamAccent(club.abbr) }} />
+                          <span className={styles.abbr}>{club.abbr}</span>
+                          <span className={styles.name}>{pretty(club.team)}</span>
+                        </td>
+                        <td className={styles.rating}>{ratingText(club.rating)}</td>
+                        <td className={styles.record}>{recordText(club)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        )}
+
+          <aside className={styles.side}>
+            {focused ? (
+              <>
+                <div className={styles.sideHead}>
+                  <div>
+                    <div className={styles.sideTeam}>
+                      <span className={styles.swatch} style={{ background: teamAccent(focused.abbr) }} />
+                      {focused.abbr}
+                    </div>
+                    <div className={styles.sideRating}>{ratingText(focused.rating)}</div>
+                    <div className={styles.sideRecord}>{recordText(focused)}</div>
+                  </div>
+                  <button type="button" className={styles.sideClear} onClick={() => setFocus(null)}>
+                    All teams
+                  </button>
+                </div>
+                <div className={styles.sideLabel}>Recent games</div>
+                <div className={styles.log}>
+                  {[...focused.games].reverse().map(game => (
+                    <div key={`${game.date}-${game.opponent}`} className={styles.logRow}>
+                      <span>{game.date.slice(5)}</span>
+                      <span className={game.result === "W" ? styles.up : game.result === "L" ? styles.down : undefined}>
+                        {game.result}
+                      </span>
+                      <span>{game.home ? "vs" : "@"} {game.opponent}</span>
+                      <span className={game.delta >= 0 ? styles.up : styles.down}>
+                        {game.delta > 0 ? "+" : ""}{game.delta.toFixed(1)}
+                      </span>
+                      <span>{ratingText(game.after)}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className={styles.sidePrompt}>
+                <p>Click a team to see its Elo history and how each game changed the rating.</p>
+              </div>
+            )}
+          </aside>
+        </div>
       </section>
       )}
 
